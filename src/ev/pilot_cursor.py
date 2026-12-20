@@ -99,11 +99,32 @@ class MacPilotCursor:
         self._screen_cls = NSScreen
         self._rect_fn = NSMakeRect
 
-    def _screen_metrics(self) -> tuple[float, float]:
+    def _screen_metrics(
+        self, x: float | None = None, y: float | None = None
+    ) -> tuple[dict[str, Any] | None, float]:
+        """Return (display_info, scale) for global Quartz point (x, y)."""
+        try:
+            from ev.server.desktop_control_mac import display_for_point
+
+            if x is not None and y is not None:
+                disp = display_for_point(x, y)
+                if disp is not None:
+                    return disp, float(disp.get("scale") or 1.0)
+        except Exception:
+            pass
         scr = self.win.screen() or self._screen_cls.mainScreen()
         if scr is None:
-            return 900.0, 2.0
-        return float(scr.frame().size.height), float(scr.backingScaleFactor() or 1.0)
+            return None, 2.0
+        fr = scr.frame()
+        return (
+            {
+                "y": 0.0,
+                "cocoa_y": float(fr.origin.y),
+                "cocoa_h": float(fr.size.height),
+                "display_id": 0,
+            },
+            float(scr.backingScaleFactor() or 1.0),
+        )
 
     def tick(self) -> None:
         """Render and position one frame. MUST be called on the macOS main thread."""
@@ -131,10 +152,10 @@ class MacPilotCursor:
         target = c["target"]
         lock = min(1.0, (now - c["target_t"]) / 0.25) if target else 0.0
 
-        screen_h, scale = self._screen_metrics()
+        disp, scale = self._screen_metrics(x, y)
         bw, bh = round(BOX[0] * scale), round(BOX[1] * scale)
         tx, ty = TIP[0] * scale, TIP[1] * scale
-        ox, oy = x - TIP[0], y - TIP[1]  # top-left in Quartz/AX points
+        ox, oy = x - TIP[0], y - TIP[1]  # top-left in global Quartz/AX points
 
         img = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
         cr.draw_overlay(
@@ -154,11 +175,20 @@ class MacPilotCursor:
             typed=c["typed"],
         )
 
-        # Quartz top-left -> Cocoa bottom-left origin
-        y_cocoa = screen_h - oy - BOX[1]
+        # Flip Quartz top-left -> Cocoa bottom-left per target display (not main screen!)
+        if disp is not None:
+            from ev.server.desktop_control_mac import quartz_to_cocoa_y
+
+            y_cocoa = quartz_to_cocoa_y(oy, BOX[1], disp)
+            disp_id = disp.get("display_id", 0)
+        else:
+            y_cocoa = 900.0 - oy - BOX[1]
+            disp_id = 0
+        moved_display = disp_id != getattr(self, "_last_display_id", None)
+        self._last_display_id = disp_id
         self.win.setFrame_display_(self._rect_fn(ox, y_cocoa, BOX[0], BOX[1]), False)
         self.view.setImage_(_pil_to_nsimage(img, BOX[0], BOX[1]))
-        if not self.shown:
+        if not self.shown or moved_display:
             self.win.orderFrontRegardless()
             self.shown = True
 

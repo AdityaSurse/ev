@@ -870,7 +870,10 @@ def _approved(conv: str, draft: dict[str, Any], last: str) -> str | None:
     if draft.get("kind") == "pc":
         if _YES.match(last) or _restates(last, draft.get("say", "")):
             mod_name = draft.get("mod", "ev.server.pc_control")
-            mod = next((m for m in _modules() if m.__name__ == mod_name), None)
+            if mod_name == "ev.server.fast_actions":
+                from ev.server import fast_actions as mod
+            else:
+                mod = next((m for m in _modules() if m.__name__ == mod_name), None)
             if mod is None:
                 return "That action is disabled."
             try:

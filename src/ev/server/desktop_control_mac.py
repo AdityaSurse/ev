@@ -69,6 +69,7 @@ class _El(NamedTuple):
     w: int = 0
     h: int = 0
     frontmost: bool = False
+    display: str = ""
 
 
 @dataclass
@@ -86,6 +87,7 @@ class Win:
     w: int = 0
     h: int = 0
     frontmost: bool = False
+    display: str = ""
 
     @property
     def Name(self) -> str:
@@ -522,6 +524,159 @@ def _automated(pid: int) -> bool:
         return False
 
 
+def list_displays() -> list[dict[str, Any]]:
+    """Return active macOS displays combining CGGetActiveDisplayList and NSScreen.screens().
+
+    All `x, y, w, h` bounds are in the global Quartz/AX coordinate space where the
+    main display's top-left is (0, 0) and secondary displays can have negative coords.
+    Each entry also carries its own Cocoa frame (`cocoa_x, cocoa_y, cocoa_w, cocoa_h`),
+    backing scale factor, and label ("MacBook" for built-in, "Monitor" for external).
+    """
+    Cocoa, _, Quartz = _imports()
+    main_id = int(Quartz.CGMainDisplayID())
+    err, disp_ids, count = Quartz.CGGetActiveDisplayList(16, None, None)
+    active_ids = [int(d) for d in (disp_ids[:count] if err == 0 and disp_ids else [main_id])]
+    if main_id not in active_ids:
+        active_ids.insert(0, main_id)
+
+    ns_screens = list(Cocoa.NSScreen.screens() or [])
+    ns_by_id: dict[int, Any] = {}
+    main_cocoa_h = float(ns_screens[0].frame().size.height) if ns_screens else 0.0
+    for scr in ns_screens:
+        try:
+            desc = scr.deviceDescription()
+            num = int(desc.get("NSScreenNumber", 0) or 0)
+            if num:
+                ns_by_id[num] = scr
+        except Exception:
+            continue
+
+    # Check if main screen height is known from CGDisplayBounds
+    main_bounds = Quartz.CGDisplayBounds(main_id)
+    if main_cocoa_h <= 0.0 and main_bounds is not None:
+        main_cocoa_h = float(main_bounds.size.height)
+
+    displays: list[dict[str, Any]] = []
+    ext_count = 0
+    for did in active_ids:
+        b = Quartz.CGDisplayBounds(did)
+        bx, by = float(b.origin.x), float(b.origin.y)
+        bw, bh = float(b.size.width), float(b.size.height)
+        is_main = did == main_id
+        try:
+            is_builtin = bool(Quartz.CGDisplayIsBuiltin(did))
+        except Exception:
+            is_builtin = is_main
+
+        scr = ns_by_id.get(did)
+        if scr is not None:
+            fr = scr.frame()
+            cx, cy = float(fr.origin.x), float(fr.origin.y)
+            cw, ch = float(fr.size.width), float(fr.size.height)
+            scale = float(scr.backingScaleFactor() or 1.0)
+            try:
+                loc_name = str(scr.localizedName() or "").lower()
+                if any(k in loc_name for k in ("built-in", "macbook", "liquid retina")):
+                    is_builtin = True
+            except Exception:
+                pass
+        else:
+            # Fallback deriving Cocoa bottom-left from global Quartz bounds
+            cx, cw, ch = bx, bw, bh
+            cy = main_cocoa_h - (by + bh)
+            scale = 2.0 if is_builtin else 1.0
+
+        if is_builtin:
+            label = "MacBook"
+        else:
+            ext_count += 1
+            label = "Monitor" if ext_count == 1 else f"Monitor {ext_count}"
+
+        displays.append(
+            {
+                "display_id": did,
+                "label": label,
+                "is_builtin": is_builtin,
+                "is_main": is_main,
+                "x": round(bx),
+                "y": round(by),
+                "w": round(bw),
+                "h": round(bh),
+                "cocoa_x": cx,
+                "cocoa_y": cy,
+                "cocoa_w": cw,
+                "cocoa_h": ch,
+                "scale": scale,
+            }
+        )
+    return displays
+
+
+def display_for_point(
+    x: float, y: float, displays: list[dict[str, Any]] | None = None
+) -> dict[str, Any] | None:
+    """Return the display containing global Quartz/AX point (x, y), or the nearest one."""
+    pool = displays if displays is not None else list_displays()
+    if not pool:
+        return None
+    for d in pool:
+        if d["x"] <= x < d["x"] + d["w"] and d["y"] <= y < d["y"] + d["h"]:
+            return d
+    # Nearest display center fallback (handles points right on an edge)
+    return min(
+        pool,
+        key=lambda d: math.hypot(x - (d["x"] + d["w"] / 2), y - (d["y"] + d["h"] / 2)),
+    )
+
+
+def display_for_rect(
+    x: float, y: float, w: float, h: float, displays: list[dict[str, Any]] | None = None
+) -> dict[str, Any] | None:
+    """Return the display with the largest overlap (or containing the center) of rect."""
+    pool = displays if displays is not None else list_displays()
+    if not pool:
+        return None
+    best: tuple[float, dict[str, Any]] | None = None
+    for d in pool:
+        ox = max(0.0, min(x + w, d["x"] + d["w"]) - max(x, d["x"]))
+        oy = max(0.0, min(y + h, d["y"] + d["h"]) - max(y, d["y"]))
+        area = ox * oy
+        if area > 0 and (best is None or area > best[0]):
+            best = (area, d)
+    if best is not None:
+        return best[1]
+    return display_for_point(x + w / 2, y + h / 2, pool)
+
+
+def virtual_desktop_bounds(
+    displays: list[dict[str, Any]] | None = None,
+) -> tuple[int, int, int, int]:
+    """Return (min_x, min_y, max_x, max_y) spanning ALL active displays."""
+    pool = displays if displays is not None else list_displays()
+    if not pool:
+        _, _, Quartz = _imports()
+        disp = Quartz.CGMainDisplayID()
+        return (
+            0,
+            0,
+            int(Quartz.CGDisplayPixelsWide(disp)),
+            int(Quartz.CGDisplayPixelsHigh(disp)),
+        )
+    return (
+        min(d["x"] for d in pool),
+        min(d["y"] for d in pool),
+        max(d["x"] + d["w"] for d in pool),
+        max(d["y"] + d["h"] for d in pool),
+    )
+
+
+def quartz_to_cocoa_y(
+    qy: float, box_h: float, display: dict[str, Any]
+) -> float:
+    """Flip Quartz top-left y to Cocoa bottom-left y using *display*'s own bounds."""
+    return float(display["cocoa_y"]) + float(display["cocoa_h"]) - (qy - float(display["y"])) - float(box_h)
+
+
 def _quartz_windows_ordered() -> list[dict[str, Any]]:
     """On-screen normal layer-0 windows in front-to-back order."""
     _, _, Quartz = _imports()
@@ -604,6 +759,10 @@ def list_windows(include_ax_titles: bool = True) -> list[Win]:
     my_pid = psutil.Process().pid
     fg_pid = _front_pid()
     raw_wins = _quartz_windows_ordered()
+    try:
+        displays = list_displays()
+    except Exception:
+        displays = []
     ax_by_pid: dict[int, list[dict[str, Any]]] = {}
     app_by_pid: dict[int, Any] = {}
     seen_per_pid: dict[int, int] = {}
@@ -655,6 +814,11 @@ def list_windows(include_ax_titles: bool = True) -> list[Win]:
         is_front = not marked_front and pid == fg_pid
         if is_front:
             marked_front = True
+        disp = (
+            display_for_rect(entry["x"], entry["y"], entry["w"], entry["h"], displays)
+            if displays
+            else None
+        )
         result.append(
             Win(
                 pid=pid,
@@ -668,6 +832,7 @@ def list_windows(include_ax_titles: bool = True) -> list[Win]:
                 w=entry["w"],
                 h=entry["h"],
                 frontmost=is_front,
+                display=disp["label"] if disp else "",
             )
         )
 
@@ -690,6 +855,7 @@ def format_windows(wins: list[Win] | None = None) -> list[dict[str, Any]]:
             "pos": [w.x, w.y],
             "size": [w.w, w.h],
             "frontmost": w.frontmost,
+            **({"display": w.display} if w.display else {}),
         }
         for i, w in enumerate(items, 1)
     ]
@@ -1400,17 +1566,14 @@ def switch_to_tab(
 
 
 def _walk_snapshot(win: Win, ax_win: Any, unnamed: bool = False) -> list[_El]:
-    """Single breadth-first AXUIElement walk of *ax_win*."""
-    _, _, Quartz = _imports()
-    disp = Quartz.CGMainDisplayID()
-    sw = Quartz.CGDisplayPixelsWide(disp)
-    sh = Quartz.CGDisplayPixelsHigh(disp)
+    """Single breadth-first AXUIElement walk of *ax_win* across ALL displays."""
+    vx0, vy0, vx1, vy1 = virtual_desktop_bounds()
     wrect = _ax_rect(ax_win)
     if wrect:
         wl, wt, ww, wh = wrect
         wr, wb = wl + ww, wt + wh
     else:
-        wl, wt, wr, wb = 0, 0, sw, sh
+        wl, wt, wr, wb = vx0, vy0, vx1, vy1
 
     is_anki = _is_anki_app(win.bundle_id, win.app_name)
     deadline = time.monotonic() + _WALK_BUDGET_S
@@ -1440,8 +1603,8 @@ def _walk_snapshot(win: Win, ax_win: Any, unnamed: bool = False) -> list[_El]:
                     on_screen = (
                         rw > 0
                         and rh > 0
-                        and 0 <= cx <= sw
-                        and 0 <= cy <= sh
+                        and vx0 <= cx <= vx1
+                        and vy0 <= cy <= vy1
                         and wl - pad <= cx <= wr + pad
                         and wt - pad <= cy <= wb + pad
                     )
@@ -1482,7 +1645,10 @@ def _snapshot(win: Win, fresh: bool = False, unnamed: bool = False) -> list[_El]
         return hit[1]
 
     _, AS, _ = _imports()
-    if _is_electron_app(win.bundle_id, win.app_name):
+    ident = f"{win.bundle_id} {win.app_name}".lower()
+    if _is_electron_app(win.bundle_id, win.app_name) or any(
+        h in ident for h in _CHROMIUM_HINTS
+    ):
         ax_app = AS.AXUIElementCreateApplication(win.pid)
         _ax_set(ax_app, "AXManualAccessibility", True)
         _ax_set(ax_app, "AXEnhancedUserInterface", True)

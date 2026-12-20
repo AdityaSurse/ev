@@ -36,6 +36,8 @@ STATE: dict[str, Any] = {
 }
 ROUNDS = 8  # screens looked at per request
 MOVED_PX = 40  # the user moving the mouse this far stops the run
+# Wait 300-800 ms after every UI action before re-reading the focused window.
+SETTLE_S = max(0.3, min(0.8, float(ev_env("PILOT_SETTLE_S", "0.45"))))
 # Through OmniRoute. The default fast model is too weak to drive (it stacked extra
 # presses in tests); this one did 12+30 right every time in ~2 s. Free on NVIDIA.
 MODEL = ev_env("PILOT_MODEL", "nvidia/qwen/qwen4-35b-a3b")
@@ -388,19 +390,30 @@ _SEARCH_FIRST = re.compile(
 _NUMS = re.compile(r"\d[\d,.]*\d|\d")
 
 
+_FILE_EXTS = {
+    "py", "js", "ts", "tsx", "jsx", "md", "txt", "sh", "rs", "go", "rb", "cs",
+    "kt", "pl", "sql", "css", "yml", "yaml", "xml", "csv", "json", "toml",
+    "ini", "cfg", "log", "pdf", "png", "jpg", "jpeg", "gif", "svg", "zip",
+    "java", "c", "h", "cpp", "hpp", "html", "swift", "ipynb", "doc", "docx",
+}
+
+
 def _extract_target_site(text: str) -> str | None:
-    """Extract a site/domain mentioned in *text*, e.g. 'youtube.com'."""
+    """Extract a site/domain mentioned in *text*, e.g. 'youtube.com' (never filenames)."""
     for tok in re.findall(
         r"(?:https?://)?(?:www\.)?[\w-]+(?:\.[\w-]+)+(?:/\S*)?", text
     ):
         cleaned = tok.rstrip(".,!?;:)'\"")
         if _SITE.match(cleaned):
+            has_scheme = cleaned.lower().startswith(("http://", "https://", "www."))
             host = (
                 re.sub(r"^(https?://)?(www\.)?", "", cleaned, flags=re.I)
                 .split("/")[0]
                 .lower()
             )
             tld = host.rsplit(".", 1)[-1]
+            if not has_scheme and tld in _FILE_EXTS:
+                continue
             if len(tld) >= 2 and tld.isalpha():
                 return cleaned
     return None
@@ -443,11 +456,58 @@ def _opened_name(text: str, said: str = "") -> str:
     return text
 
 
+_FILE_TARGET_RE = re.compile(
+    r"\b(?:file|create|make|save|write)\b[^.!?]{0,40}?\b([A-Za-z0-9._-]+\.(?:py|js|ts|tsx|jsx|html|css|json|md|sh|rs|go|java|c|cpp|txt|csv))\b",
+    re.I,
+)
+
+
+def _extract_target_file(text: str) -> str | None:
+    if m := _FILE_TARGET_RE.search(text or ""):
+        return m.group(1)
+    return None
+
+
+def _file_exists_somewhere(filename: str) -> bool:
+    """Return True if *filename* exists in VS Code's open folder, ~/EV-files, or common dirs."""
+    from pathlib import Path
+
+    safe = Path(filename).name
+    if not safe or safe in (".", ".."):
+        return False
+    roots = [Path.home() / "EV-files", Path.home() / "Desktop", Path.home() / "Documents", Path.cwd()]
+    try:
+        from ev.server.fast_actions import _vscode_open_folder
+
+        vs = _vscode_open_folder()
+        if vs is not None:
+            roots.insert(0, vs)
+    except Exception:
+        pass
+    return any((r / safe).exists() for r in roots)
+
+
 def _seen(text: str, screen: str) -> bool:
     """A "done" whose every number is on screen ("12 + 30 = 42") needs no model round
     to confirm. ponytail: numbers only; a done with none is checked by the model."""
     nums = [n.replace(",", "") for n in _NUMS.findall(text)]
     return bool(nums) and all(n in screen.replace(",", "") for n in nums)
+
+
+def _verify_done_result(summary: str, screen: str, target_file: str | None) -> tuple[bool, str]:
+    """Never report done unless the expected result is actually visible."""
+    if target_file and not _file_exists_somewhere(target_file):
+        return False, f'file "{target_file}" does not exist yet'
+    if _NUMS.findall(summary):
+        if not _seen(summary, screen):
+            return False, "expected numbers are not visible on screen yet"
+        return True, ""
+    # Check quoted literal text when the screen exposes controls/text
+    if '"elements": []' not in screen:
+        quoted = [q for q in re.findall(r"'([^']{2,40})'", summary)]
+        if quoted and not all(q.lower() in screen.lower() for q in quoted):
+            return False, f'expected text "{quoted[0]}" is not visible on screen yet'
+    return True, ""
 
 
 def _cursor(**kw: Any) -> None:
@@ -472,7 +532,20 @@ def _label(cmd: str, a: dict[str, Any]) -> str:
 
 def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915  -> Iterator[str]
     """Do the request, yielding what EV says. Ends on done, Esc twice or a nudge."""
-    from ev.server import desktop_control, ev_brain
+    from ev.server import desktop_control, ev_brain, fast_actions
+
+    # Direct actions first (AppleScript / direct search URLs / VS Code file creation)
+    # — skip the click loop entirely when a fast path handles the request.
+    if sys.platform == "darwin":
+        try:
+            fast = fast_actions.try_handle(conv, said)
+        except Exception as exc:
+            logger.warning("Fast path failed for %r: %s", said, exc)
+            fast = None
+        if fast is not None:
+            _status("done")
+            yield fast
+            return
 
     run_tool = run_tool or ev_brain._run_tool
     if sys.platform == "darwin":
@@ -535,6 +608,7 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                     first = sm
                     first_is_search = True
         target_site = None if first_is_search else _extract_target_site(said)
+        target_file = _extract_target_file(said)
         if first:  # no model for the open/search itself
             open_text = first[1]
             _status(f'open "{open_text}"')
@@ -625,7 +699,21 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                             if target_browser:
                                 opened = target_browser
                             break
-                    elif acted and not _seen(a["text"], _screen(conv, run_tool)):
+                    elif acted:
+                        fresh = _screen(conv, run_tool)
+                        if target_file:
+                            ok_done, why = _verify_done_result(a["text"], fresh, target_file)
+                            if not ok_done:
+                                done_lines.append(f"done rejected: {why}")
+                                rejected_done = True
+                                break
+                        elif not _seen(a["text"], fresh):
+                            break
+                    elif target_file and not _file_exists_somewhere(target_file):
+                        done_lines.append(
+                            f'done rejected: file "{target_file}" does not exist yet'
+                        )
+                        rejected_done = True
                         break
                     yield finish(a["text"], "done")
                     return
@@ -640,6 +728,8 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                     target=None,
                 )
                 result = _do(conv, cmd, a, said, stop, run_tool, app)
+                if cmd != "wait":
+                    time.sleep(SETTLE_S)
                 _cursor(state="idle")
                 stop.mark()
                 done_lines.append(f"{line.strip()} -> {result[:160]}")

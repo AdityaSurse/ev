@@ -23,6 +23,7 @@ import ctypes
 import json
 import logging
 import os
+import platform
 import queue
 import re
 import shutil
@@ -83,7 +84,22 @@ _HALLUCINATION = re.compile(
 _STOP = re.compile(
     r"^\W*(stop|wait|enough|quiet|shut up|cancel|ruko|bas|chup)\b\W*$", re.I
 )
-_STT_HINTS = "Hey EV, Telegram, Gmail, calendar, reminder, weather, Calculator, YouTube, Chrome."
+_STT_HINTS = (
+    "Hey EV, EV, pilot mode, Chrome, Safari, YouTube, VS Code, Anki, Notes, "
+    "Calculator, Finder, Spotify, WhatsApp, Telegram, Gmail, calendar, reminder, weather."
+)
+
+
+def _default_stt_model() -> str:
+    """Default to small.en on Apple Silicon, base.en elsewhere."""
+    if sys.platform == "darwin" and platform.machine().lower() in ("arm64", "aarch64"):
+        return "small.en"
+    return "base.en"
+
+
+def _stt_language() -> str:
+    """Configured Whisper language (EV_STT_LANGUAGE, default 'en')."""
+    return ev_env("STT_LANGUAGE", "en").strip() or "en"
 _VIRTUAL = re.compile(
     r"virtual|oculus|vad|stereo mix|sound mapper|hands-free|cable|voicemeeter|aggregate|multi-output|blackhole",
     re.I,
@@ -685,7 +701,7 @@ class Ears:
         # first moment of every burst of speech (~0.3 s on an idle CPU), then base.en hears the rest.
         wake = WhisperModel("tiny.en", device="cpu", compute_type="int8", cpu_threads=2)
         stt = WhisperModel(
-            ev_env("DESKTOP_STT", "base.en"),
+            ev_env("DESKTOP_STT", _default_stt_model()),
             device="cpu",
             compute_type="int8",
         )
@@ -695,7 +711,7 @@ class Ears:
     def burst_text(wake, audio: np.ndarray) -> str:
         segs, _ = wake.transcribe(
             audio,
-            language="en",
+            language=_stt_language(),
             beam_size=1,
             hotwords="Hey EV",
             without_timestamps=True,
@@ -849,7 +865,7 @@ class Ears:
         # ("bug boundary"). For more accuracy set EV_DESKTOP_STT=small (about 4x slower on CPU).
         segs, _ = stt.transcribe(
             audio,
-            language="en",
+            language=_stt_language(),
             beam_size=5,
             vad_filter=True,
             initial_prompt=_STT_HINTS,
