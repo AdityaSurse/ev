@@ -1,11 +1,11 @@
 # Document QA
 
-Index a directory of documents into Ultron memory and answer questions
+Index a directory of documents into EV memory and answer questions
 with context-augmented retrieval and citations.
 
 ## Requirements
 
-- Ultron installed (`git clone https://github.com/codeWithNitish01/OpenUltron.git && cd OpenUltron && uv sync` or `uv sync --extra dev`)
+- EV installed (`git clone https://github.com/codeWithNitish01/OpenUltron.git && cd EV && uv sync` or `uv sync --extra dev`)
 - An inference engine running (Ollama, cloud API, vLLM, etc.)
 - A memory backend available (SQLite is the built-in default)
 
@@ -22,7 +22,7 @@ python examples/doc_qa/doc_qa.py --docs-path ./papers --query "What are the main
 
 The script performs two steps:
 
-1. **Index** -- Uses `Ultron.memory.index()` to chunk the documents at
+1. **Index** -- Uses `EV.memory.index()` to chunk the documents at
    `--docs-path` and store them in the memory backend. Each chunk is stored
    with its source path so answers can cite specific files.
 
@@ -32,5 +32,5 @@ The script performs two steps:
    retrieved documents.
 
 This is the retrieval-augmented generation (RAG) pattern built into the
-Ultron SDK. Adjust `--chunk-size` and `--top-k` to tune the
+EV SDK. Adjust `--chunk-size` and `--top-k` to tune the
 retrieval quality for your documents.

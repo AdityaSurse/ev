@@ -1,16 +1,16 @@
-# Contributing to Ultron
+# Contributing to EV
 
-Thank you for your interest in contributing to Ultron! This guide covers everything you need to know — from why to contribute, to how to submit your first pull request.
+Thank you for your interest in contributing to EV! This guide covers everything you need to know — from why to contribute, to how to submit your first pull request.
 
 ---
 
 ## Why Contribute?
 
-Contributing to Ultron isn't just about code — it's about building the future of on-device AI together. Here's what you get:
+Contributing to EV isn't just about code — it's about building the future of on-device AI together. Here's what you get:
 
 ### Paper Acknowledgment
 
-All contributors with merged pull requests will be acknowledged as contributors on the Ultron paper release.
+All contributors with merged pull requests will be acknowledged as contributors on the EV paper release.
 
 ### Path to Maintainership
 
@@ -78,7 +78,7 @@ To avoid wasted effort, note that PRs in these categories are unlikely to be mer
 
 ```bash
 git clone https://github.com/codeWithNitish01/OpenUltron.git
-cd OpenUltron
+cd EV
 uv sync --extra dev
 ```
 
@@ -98,7 +98,7 @@ For detailed development setup, code conventions, and project structure, see the
 
 ## Claiming Issues
 
-1. Browse the [Roadmap](https://codeWithNitish01.github.io/OpenUltron/development/roadmap/) for an item that interests you
+1. Browse the [Roadmap](https://codeWithNitish01.github.io/EV/development/roadmap/) for an item that interests you
 2. Check if a [GitHub issue](https://github.com/codeWithNitish01/OpenUltron/issues) already exists for it — if not, [open one](https://github.com/codeWithNitish01/OpenUltron/issues/new/choose) describing what you'd like to work on
 3. Comment **"take"** on the issue to get auto-assigned
 4. Fork, branch, and start working
@@ -168,7 +168,7 @@ Keep the first line under 72 characters. Reference relevant issues (e.g., `fixes
 
 ## Contribution Areas
 
-Ultron is built on five composable primitives. Here's where you can contribute:
+EV is built on five composable primitives. Here's where you can contribute:
 
 | Area | What to Build | Guide |
 |---|---|---|
@@ -192,4 +192,4 @@ This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.
 ## Questions?
 
 - Open a [Discussion](https://github.com/codeWithNitish01/OpenUltron/discussions) for questions and help
-- Check the [documentation](https://codeWithNitish01.github.io/OpenUltron/) for guides and API reference
+- Check the [documentation](https://codeWithNitish01.github.io/EV/) for guides and API reference

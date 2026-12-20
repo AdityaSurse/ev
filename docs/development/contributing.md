@@ -1,7 +1,7 @@
 # Contributing Guide
 
 This guide covers how to set up a development environment, run tests, and
-contribute code to Ultron.
+contribute code to EV.
 
 ---
 
@@ -19,7 +19,7 @@ contribute code to Ultron.
 
 ```bash
 git clone https://github.com/codeWithNitish01/OpenUltron.git
-cd OpenUltron
+cd EV
 uv sync --extra dev
 ```
 
@@ -46,15 +46,15 @@ dependencies (pytest, ruff, respx, pytest-asyncio, pytest-cov).
 ### Verify Installation
 
 ```bash
-uv run ultron --version   # Should print 0.1.0
-uv run ultron --help      # Show all subcommands
+uv run ev --version   # Should print 0.1.0
+uv run ev --help      # Show all subcommands
 ```
 
 ---
 
 ## Running Tests
 
-Ultron uses [pytest](https://docs.pytest.org/) with approximately 1,000+
+EV uses [pytest](https://docs.pytest.org/) with approximately 1,000+
 tests organized by module.
 
 ### Full Test Suite
@@ -88,7 +88,7 @@ uv run pytest tests/learning/ -v     # All learning tests
 ### Test Coverage
 
 ```bash
-uv run pytest tests/ --cov=ultron --cov-report=html
+uv run pytest tests/ --cov=ev --cov-report=html
 ```
 
 ### Test Markers
@@ -125,7 +125,7 @@ uv run pytest tests/ -m "not cloud" -v   # Skip cloud tests
 
 ## Linting
 
-Ultron uses [Ruff](https://docs.astral.sh/ruff/) for linting, configured
+EV uses [Ruff](https://docs.astral.sh/ruff/) for linting, configured
 in `pyproject.toml`:
 
 ```bash
@@ -170,15 +170,15 @@ docstrings with the NumPy docstring style.
 
 ## Project Structure
 
-The source code is organized under `src/ultron/`:
+The source code is organized under `src/ev/`:
 
 ```
-src/ultron/
+src/ev/
     __init__.py                 # Package root, __version__
-    sdk.py                      # Ultron class — high-level Python SDK
+    sdk.py                      # EV class — high-level Python SDK
 
     core/                       # Shared infrastructure
-        config.py               # UltronConfig, hardware detection, TOML loader
+        config.py               # EvConfig, hardware detection, TOML loader
         events.py               # EventBus pub/sub system
         registry.py             # RegistryBase[T] and all typed registries
         types.py                # Message, ModelSpec, ToolResult, Trace, etc.
@@ -259,13 +259,13 @@ src/ultron/
 
     cli/                        # Click CLI commands
         __init__.py             # main group
-        ask.py                  # ultron ask
-        init_cmd.py             # ultron init
-        model.py                # ultron model list/info
-        memory_cmd.py           # ultron memory index/search/stats
-        telemetry_cmd.py        # ultron telemetry stats/export/clear
-        bench_cmd.py            # ultron bench run
-        serve.py                # ultron serve
+        ask.py                  # ev ask
+        init_cmd.py             # ev init
+        model.py                # ev model list/info
+        memory_cmd.py           # ev memory index/search/stats
+        telemetry_cmd.py        # ev telemetry stats/export/clear
+        bench_cmd.py            # ev bench run
+        serve.py                # ev serve
 ```
 
 ---
@@ -288,7 +288,7 @@ implementations are added by decorating a class -- no factory modifications
 needed:
 
 ```python
-from ultron.core.registry import EngineRegistry
+from ev.core.registry import EngineRegistry
 
 @EngineRegistry.register("my_engine")
 class MyEngine(InferenceEngine):
@@ -315,7 +315,7 @@ pattern to fail gracefully when deps are not installed:
 ```python
 # In __init__.py — import to trigger registration
 try:
-    import ultron.memory.faiss_backend  # noqa: F401
+    import ev.memory.faiss_backend  # noqa: F401
 except ImportError:
     pass
 ```
@@ -359,7 +359,7 @@ class BenchmarkResult:
 
 ### Import Style
 
-- Absolute imports only (`from ultron.core.registry import ...`)
+- Absolute imports only (`from ev.core.registry import ...`)
 - Sort imports with `ruff` (isort rules enabled)
 - Place `from __future__ import annotations` as the first import
 

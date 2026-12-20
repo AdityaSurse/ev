@@ -1,12 +1,12 @@
 # Design Principles
 
-Ultron follows a set of design principles that guide every architectural decision. These principles ensure the framework remains extensible, portable, and easy to work with.
+EV follows a set of design principles that guide every architectural decision. These principles ensure the framework remains extensible, portable, and easy to work with.
 
 ---
 
 ## 1. Pluggable Everything
 
-Every major component in Ultron is defined as an **abstract base class** (ABC) with concrete implementations registered at runtime. This means you can swap, extend, or replace any part of the system without modifying existing code.
+Every major component in EV is defined as an **abstract base class** (ABC) with concrete implementations registered at runtime. This means you can swap, extend, or replace any part of the system without modifying existing code.
 
 ```mermaid
 graph LR
@@ -50,8 +50,8 @@ Adding a new implementation requires two things: implement the ABC and register 
 All extensible components use the **`@XRegistry.register("name")` decorator** pattern. Registration happens at import time, and no factory function or configuration file needs modification.
 
 ```python
-from ultron.core.registry import EngineRegistry
-from ultron.engine._stubs import InferenceEngine
+from ev.core.registry import EngineRegistry
+from ev.engine._stubs import InferenceEngine
 
 @EngineRegistry.register("my-engine")
 class MyEngine(InferenceEngine):
@@ -83,7 +83,7 @@ The `RegistryBase[T]` generic base class provides:
 
 ## 3. Offline-First
 
-Ultron is designed to work **entirely without network access**. All core functionality -- inference, memory, agents, tools, telemetry -- operates locally. Cloud APIs are optional extensions, never requirements.
+EV is designed to work **entirely without network access**. All core functionality -- inference, memory, agents, tools, telemetry -- operates locally. Cloud APIs are optional extensions, never requirements.
 
 | Feature | Offline Behavior |
 |---------|-----------------|
@@ -103,9 +103,9 @@ Cloud engines (OpenAI, Anthropic, Google) are available through the optional `cl
 
 ```python
 # This works without any network connection
-from ultron import Ultron
+from ev import EV
 
-j = Ultron(engine_key="ollama")  # Local Ollama server
+j = EV(engine_key="ollama")  # Local Ollama server
 response = j.ask("Hello")
 ```
 
@@ -113,7 +113,7 @@ response = j.ask("Hello")
 
 ## 4. Hardware-Aware
 
-Ultron **auto-detects system hardware** at startup and recommends the optimal inference engine. The `detect_hardware()` function probes:
+EV **auto-detects system hardware** at startup and recommends the optimal inference engine. The `detect_hardware()` function probes:
 
 | Hardware | Detection Method |
 |----------|-----------------|
@@ -134,10 +134,10 @@ The `recommend_engine()` function maps hardware to engines:
 | AMD datacenter (MI300, MI325, MI350, MI355) | `vllm` (high throughput) |
 | AMD consumer | `lemonade` (AMD GPU/NPU support) |
 
-This recommendation is written to `config.toml` during `ultron init` and used as the default engine:
+This recommendation is written to `config.toml` during `ev init` and used as the default engine:
 
 ```bash
-ultron init --force
+ev init --force
 # Detects hardware, writes ~/.openjarvis/config.toml with:
 # [engine]
 # default = "vllm"  # (for A100)
@@ -177,8 +177,8 @@ The `instrumented_generate()` wrapper handles all telemetry transparently:
 The `TelemetryAggregator` provides read-only queries over stored records:
 
 ```bash
-ultron telemetry stats          # Aggregated statistics
-ultron telemetry export --json  # Export all records
+ev telemetry stats          # Aggregated statistics
+ev telemetry export --json  # Export all records
 ```
 
 !!! note "Telemetry is best-effort"
@@ -190,12 +190,12 @@ ultron telemetry export --json  # Export all records
 
 ## 6. Python-First
 
-Ultron provides a **clean Python API** through the `Ultron` class. There is no framework lock-in -- the SDK is a standard Python package with dataclass-based types and no required web framework.
+EV provides a **clean Python API** through the `EV` class. There is no framework lock-in -- the SDK is a standard Python package with dataclass-based types and no required web framework.
 
 ```python
-from ultron import Ultron
+from ev import EV
 
-j = Ultron()
+j = EV()
 response = j.ask("Hello")
 
 # Full control
@@ -228,7 +228,7 @@ Design choices that support this principle:
 
 ## 7. OpenAI-Compatible
 
-The API server (`ultron serve`) implements the **OpenAI chat completions API format**, making Ultron a drop-in replacement for OpenAI in existing applications.
+The API server (`ev serve`) implements the **OpenAI chat completions API format**, making EV a drop-in replacement for OpenAI in existing applications.
 
 Supported endpoints:
 
@@ -254,7 +254,7 @@ curl http://localhost:8000/v1/chat/completions \
 
 Streaming responses use Server-Sent Events (SSE) with `data: [DONE]` termination, matching the OpenAI streaming protocol.
 
-Any OpenAI client library can connect to Ultron:
+Any OpenAI client library can connect to EV:
 
 ```python
 from openai import OpenAI
@@ -270,7 +270,7 @@ response = client.chat.completions.create(
 
 ## 8. Standalone
 
-Ultron requires **no external services** for core functionality. Everything needed to run the system is included or uses standard system libraries.
+EV requires **no external services** for core functionality. Everything needed to run the system is included or uses standard system libraries.
 
 | Component | Dependency |
 |-----------|-----------|
@@ -282,7 +282,7 @@ Ultron requires **no external services** for core functionality. Everything need
 | CLI | `click` + `rich` |
 | Event bus | Built-in `threading` module |
 
-The only external requirement is a running inference engine (Ollama, vLLM, etc.), which is the model server itself -- not a dependency of Ultron.
+The only external requirement is a running inference engine (Ollama, vLLM, etc.), which is the model server itself -- not a dependency of EV.
 
 Optional features that require additional packages:
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ultron.telemetry.steady_state import (
+from ev.telemetry.steady_state import (
     SteadyStateConfig,
     SteadyStateDetector,
     SteadyStateResult,

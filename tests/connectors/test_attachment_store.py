@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ultron.connectors.attachment_store import AttachmentStore
+from ev.connectors.attachment_store import AttachmentStore
 
 # ---------------------------------------------------------------------------
 # Fixtures

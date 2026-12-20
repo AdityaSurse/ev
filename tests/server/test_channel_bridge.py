@@ -11,14 +11,14 @@ import pytest
 
 pytest.importorskip("fastapi", reason="openjarvis[server] not installed")
 
-from ultron.channels._stubs import (
+from ev.channels._stubs import (
     BaseChannel,
     ChannelHandler,
     ChannelStatus,
 )
-from ultron.core.events import EventBus
-from ultron.server.channel_bridge import ChannelBridge
-from ultron.server.session_store import SessionStore
+from ev.core.events import EventBus
+from ev.server.channel_bridge import ChannelBridge
+from ev.server.session_store import SessionStore
 
 
 class FakeChannel(BaseChannel):
@@ -74,7 +74,7 @@ def bus():
 @pytest.fixture
 def mock_system():
     system = MagicMock()
-    system.ask.return_value = {"content": "Hello from Ultron!"}
+    system.ask.return_value = {"content": "Hello from EV!"}
     return system
 
 
@@ -153,7 +153,7 @@ class TestChatRouting:
         mock_system.ask.assert_called_once()
         call_kwargs = mock_system.ask.call_args
         assert "2+2" in str(call_kwargs)
-        assert reply == "Hello from Ultron!"
+        assert reply == "Hello from EV!"
 
     def test_stores_conversation_history(self, bridge, store, mock_system):
         bridge.handle_incoming("user1", "hello", "fake")

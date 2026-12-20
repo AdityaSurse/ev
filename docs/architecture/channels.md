@@ -1,6 +1,6 @@
 # Channels Architecture
 
-The channels module provides a transport-agnostic messaging layer for receiving and sending messages through external platforms. The design follows the same registry-plus-ABC pattern used throughout Ultron: a `BaseChannel` interface defines the contract, and concrete implementations for each platform (Telegram, Discord, Slack, WhatsApp, etc.) are registered for runtime discovery.
+The channels module provides a transport-agnostic messaging layer for receiving and sending messages through external platforms. The design follows the same registry-plus-ABC pattern used throughout EV: a `BaseChannel` interface defines the contract, and concrete implementations for each platform (Telegram, Discord, Slack, WhatsApp, etc.) are registered for runtime discovery.
 
 ---
 
@@ -141,7 +141,7 @@ ChannelHandler = Callable[[ChannelMessage], Optional[str]]
 
 ## Threading Model
 
-Channel implementations use Python's `threading` module rather than asyncio. This is a deliberate choice: Ultron's core inference path is synchronous, and daemon threads are simpler to compose with synchronous code than coroutines.
+Channel implementations use Python's `threading` module rather than asyncio. This is a deliberate choice: EV's core inference path is synchronous, and daemon threads are simpler to compose with synchronous code than coroutines.
 
 | Component | Thread | Notes |
 |-----------|--------|-------|
@@ -158,15 +158,15 @@ Channel implementations use Python's `threading` module rather than asyncio. Thi
 
 To add a new channel backend:
 
-1. Create a new file in `src/ultron/channels/`.
+1. Create a new file in `src/ev/channels/`.
 2. Subclass `BaseChannel` and implement all six abstract methods.
 3. Set `channel_id` as a class attribute.
 4. Decorate with `@ChannelRegistry.register("name")`.
 5. Add the module name to `_CHANNEL_MODULES` in `channels/__init__.py`.
 
 ```python
-from ultron.channels._stubs import BaseChannel, ChannelMessage, ChannelStatus
-from ultron.core.registry import ChannelRegistry
+from ev.channels._stubs import BaseChannel, ChannelMessage, ChannelStatus
+from ev.core.registry import ChannelRegistry
 
 @ChannelRegistry.register("my_platform")
 class MyPlatformChannel(BaseChannel):
@@ -187,6 +187,6 @@ After registration, the backend is discoverable via `ChannelRegistry.get("my_pla
 ## See Also
 
 - [User Guide: Channels](../user-guide/channels.md) -- how to use channels in practice
-- [API Reference: Channels](../api-reference/ultron/channels/index.md) -- complete class and type signatures
+- [API Reference: Channels](../api-reference/ev/channels/index.md) -- complete class and type signatures
 - [Architecture: Overview](overview.md) -- where channels fit in the overall system
 - [Architecture: Design Principles](design-principles.md) -- registry pattern and ABC conventions

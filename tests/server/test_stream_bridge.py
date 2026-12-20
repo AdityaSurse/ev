@@ -10,11 +10,11 @@ import pytest
 
 pytest.importorskip("fastapi")
 
-from ultron.agents._stubs import AgentResult  # noqa: E402
-from ultron.core.events import EventBus  # noqa: E402
-from ultron.core.types import ToolResult  # noqa: E402
-from ultron.server.models import ChatCompletionRequest  # noqa: E402
-from ultron.server.stream_bridge import AgentStreamBridge  # noqa: E402
+from ev.agents._stubs import AgentResult  # noqa: E402
+from ev.core.events import EventBus  # noqa: E402
+from ev.core.types import ToolResult  # noqa: E402
+from ev.server.models import ChatCompletionRequest  # noqa: E402
+from ev.server.stream_bridge import AgentStreamBridge  # noqa: E402
 
 
 def _streamed_content(events: list[str]) -> str:
@@ -31,7 +31,7 @@ def _streamed_content(events: list[str]) -> str:
 
 
 def test_stream_replays_grounded_agent_result_without_second_inference():
-    grounded_content = "My name is Ultron. The tool reports 72 degrees."
+    grounded_content = "My name is EV. The tool reports 72 degrees."
     agent = MagicMock()
     agent._model = "configured-model"
     agent.run.return_value = AgentResult(

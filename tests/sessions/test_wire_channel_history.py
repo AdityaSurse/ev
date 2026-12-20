@@ -7,18 +7,18 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ultron.core.config import UltronConfig
-from ultron.core.events import EventBus
-from ultron.core.types import Role
-from ultron.system import UltronSystem
+from ev.core.config import EvConfig
+from ev.core.events import EventBus
+from ev.core.types import Role
+from ev.system import EvSystem
 
 
 @pytest.fixture()
 def minimal_system():
     engine = MagicMock()
     engine.generate.return_value = {"content": "ok", "usage": {}}
-    return UltronSystem(
-        config=UltronConfig(),
+    return EvSystem(
+        config=EvConfig(),
         bus=EventBus(),
         engine=engine,
         engine_key="mock",
@@ -30,7 +30,7 @@ def minimal_system():
 class TestWireChannelHistory:
     def test_prior_messages_passed_to_ask(self, tmp_path, minimal_system):
         """Session history is forwarded as prior_messages to ask()."""
-        from ultron.sessions.session import SessionStore
+        from ev.sessions.session import SessionStore
 
         db = tmp_path / "sessions.db"
         store = SessionStore(db_path=db)
@@ -80,7 +80,7 @@ class TestWireChannelHistory:
 
     def test_empty_session_passes_empty_prior_messages(self, tmp_path, minimal_system):
         """First message in a new session passes prior_messages=[]."""
-        from ultron.sessions.session import SessionStore
+        from ev.sessions.session import SessionStore
 
         db = tmp_path / "sessions.db"
         store = SessionStore(db_path=db)

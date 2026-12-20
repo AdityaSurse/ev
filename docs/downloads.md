@@ -1,23 +1,23 @@
 ---
 title: Downloads
-description: Download the Ultron desktop app, browser app, CLI, or Python SDK
+description: Download the EV desktop app, browser app, CLI, or Python SDK
 ---
 
 # Downloads
 
-Ultron runs entirely on your hardware. Choose the interface that fits your workflow.
+EV runs entirely on your hardware. Choose the interface that fits your workflow.
 
 ---
 
 ## Desktop App
 
-The desktop app is a native window for the Ultron chat UI. All inference and backend
+The desktop app is a native window for the EV chat UI. All inference and backend
 processing happens on your local machine — the app connects to the backend you start locally.
 
 !!! info "Backend required"
     Start the backend before opening the desktop app. The quickstart script handles everything:
     ```bash
-    git clone https://github.com/codeWithNitish01/OpenUltron.git && cd OpenUltron
+    git clone https://github.com/codeWithNitish01/OpenUltron.git && cd EV
     ./scripts/quickstart.sh
     ```
 
@@ -25,12 +25,12 @@ processing happens on your local machine — the app connects to the backend you
 
 | Platform | Download | Notes |
 |----------|----------|-------|
-| macOS (Universal) | [:material-download: **Ultron.dmg**](https://github.com/codeWithNitish01/OpenUltron/releases/latest/download/Ultron_universal.dmg) | Apple Silicon + Intel |
-| Windows (x64) | [:material-download: **Ultron-setup.exe**](https://github.com/codeWithNitish01/OpenUltron/releases/latest/download/Ultron_x64-setup.exe) | Windows 10+ |
-| Windows (ARM64) | [:material-download: **Ultron-arm64-setup.exe**](https://github.com/codeWithNitish01/OpenUltron/releases/latest/download/Ultron_arm64-setup.exe) | Windows 11 on ARM |
-| Linux (DEB) | [:material-download: **Ultron.deb**](https://github.com/codeWithNitish01/OpenUltron/releases/latest/download/Ultron_amd64.deb) | Ubuntu, Debian |
-| Linux (RPM) | [:material-download: **Ultron.rpm**](https://github.com/codeWithNitish01/OpenUltron/releases/latest/download/Ultron_x86_64.rpm) | Fedora, RHEL |
-| Linux (AppImage) | [:material-download: **Ultron.AppImage**](https://github.com/codeWithNitish01/OpenUltron/releases/latest/download/Ultron_amd64.AppImage) | Any distro |
+| macOS (Universal) | [:material-download: **EV.dmg**](https://github.com/codeWithNitish01/OpenUltron/releases/latest/download/Ultron_universal.dmg) | Apple Silicon + Intel |
+| Windows (x64) | [:material-download: **EV-setup.exe**](https://github.com/codeWithNitish01/OpenUltron/releases/latest/download/Ultron_x64-setup.exe) | Windows 10+ |
+| Windows (ARM64) | [:material-download: **EV-arm64-setup.exe**](https://github.com/codeWithNitish01/OpenUltron/releases/latest/download/Ultron_arm64-setup.exe) | Windows 11 on ARM |
+| Linux (DEB) | [:material-download: **EV.deb**](https://github.com/codeWithNitish01/OpenUltron/releases/latest/download/Ultron_amd64.deb) | Ubuntu, Debian |
+| Linux (RPM) | [:material-download: **EV.rpm**](https://github.com/codeWithNitish01/OpenUltron/releases/latest/download/Ultron_x86_64.rpm) | Fedora, RHEL |
+| Linux (AppImage) | [:material-download: **EV.AppImage**](https://github.com/codeWithNitish01/OpenUltron/releases/latest/download/Ultron_amd64.AppImage) | Any distro |
 
 !!! tip "All releases"
     Browse all versions on the [GitHub Releases](https://github.com/codeWithNitish01/OpenUltron/releases) page.
@@ -38,18 +38,18 @@ processing happens on your local machine — the app connects to the backend you
 ### macOS: "app is damaged" fix
 
 macOS Gatekeeper quarantines apps downloaded from the internet that aren't notarized
-by Apple. If you see **"Ultron is damaged and can't be opened"**, run this in
+by Apple. If you see **"EV is damaged and can't be opened"**, run this in
 Terminal to clear the quarantine flag:
 
 ```bash
-xattr -cr /Applications/Ultron.app
+xattr -cr /Applications/EV.app
 ```
 
 Then open the app normally. If you installed from the DMG but haven't moved it to
 `/Applications` yet, point the command at wherever the `.app` bundle is:
 
 ```bash
-xattr -cr ~/Downloads/Ultron.app
+xattr -cr ~/Downloads/EV.app
 ```
 
 !!! note
@@ -71,7 +71,7 @@ The backend (Ollama, Python API server, inference) runs separately on your machi
 
 ```bash
 git clone https://github.com/codeWithNitish01/OpenUltron.git
-cd OpenUltron/frontend
+cd EV/frontend
 npm install
 npm run tauri build
 ```
@@ -89,7 +89,7 @@ your machine and the frontend connects via `localhost`.
 
 ```bash
 git clone https://github.com/codeWithNitish01/OpenUltron.git
-cd OpenUltron
+cd EV
 ./scripts/quickstart.sh
 ```
 
@@ -109,7 +109,7 @@ If you prefer to run each step yourself:
 
     ```bash
     git clone https://github.com/codeWithNitish01/OpenUltron.git
-    cd OpenUltron
+    cd EV
     uv sync --extra desktop
     cd frontend && npm install && cd ..
     ```
@@ -125,7 +125,7 @@ If you prefer to run each step yourself:
 === "Step 3: Start backend"
 
     ```bash
-    uv run ultron serve --port 8000
+    uv run ev serve --port 8000
     ```
 
 === "Step 4: Start frontend"
@@ -149,44 +149,44 @@ Then open [http://localhost:5173](http://localhost:5173).
 
 ## CLI
 
-The command-line interface is the fastest way to interact with Ultron
+The command-line interface is the fastest way to interact with EV
 programmatically. Every feature is accessible from the terminal.
 
 ### Install
 
 ```bash
 git clone https://github.com/codeWithNitish01/OpenUltron.git
-cd OpenUltron
+cd EV
 uv sync
 ```
 
 ### Verify
 
 ```bash
-ultron --version
-# ultron, version 0.1.0
+ev --version
+# ev, version 0.1.0
 ```
 
 ### First commands
 
 ```bash
 # Ask a question
-ultron ask "What is the capital of France?"
+ev ask "What is the capital of France?"
 
 # Use an agent with tools
-ultron ask --agent orchestrator --tools calculator "What is 137 * 42?"
+ev ask --agent orchestrator --tools calculator "What is 137 * 42?"
 
 # Start the API server
-ultron serve --port 8000
+ev serve --port 8000
 
 # Run diagnostics
-ultron doctor
+ev doctor
 
 # List available models
-ultron model list
+ev model list
 
 # Interactive chat
-ultron chat
+ev chat
 ```
 
 !!! info "Inference backend required"
@@ -198,22 +198,22 @@ ultron chat
 
 ## Python SDK
 
-For programmatic access, the `Ultron` class provides a high-level sync API.
+For programmatic access, the `EV` class provides a high-level sync API.
 
 ### Install
 
 ```bash
 git clone https://github.com/codeWithNitish01/OpenUltron.git
-cd OpenUltron
+cd EV
 uv sync
 ```
 
 ### Quick example
 
 ```python
-from ultron import Ultron
+from ev import EV
 
-j = Ultron()
+j = EV()
 print(j.ask("Explain quicksort in two sentences."))
 j.close()
 ```
@@ -236,7 +236,7 @@ print(result["turns"])         # number of agent turns
 For full control, use the `SystemBuilder`:
 
 ```python
-from ultron import SystemBuilder
+from ev import SystemBuilder
 
 system = (
     SystemBuilder()

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ultron · Sentinel Mode</title>
+<title>EV · Sentinel Mode</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 12px/1.2 "Segoe UI", system-ui, sans-serif; color: #ffb3a8; }
   #stage { position: fixed; inset: 0; display: grid; place-items: center; }
@@ -21,7 +21,7 @@
 
 <script type="module">
 /*
- * Ultron · Sentinel Mode — a real-time 3D holographic voice avatar.
+ * EV · Sentinel Mode — a real-time 3D holographic voice avatar.
  *
  * Layers (back to front): drifting dust and fog, ridged particle mountains with branching amber lightning rivers,
  * the bust (a featureless head scan: a black depth-only body hides what is behind it, ~90k contour particles sit on it),
@@ -31,7 +31,7 @@
  * shader: the head turns, tilts and nods on the neck, the chest breathes. There is no mouth: speech shows only as
  * core light, synapse firing and contour ripples.
  *
- * Shown full-window inside the Ultron window, which posts {state: 'idle'|'listening'|'thinking'|'speaking'}.
+ * Shown full-window inside the EV window, which posts {state: 'idle'|'listening'|'thinking'|'speaking'}.
  * window.Sentinel.setState() / .getState() do the same from a console or a test.
  */
 import * as THREE from 'three';
@@ -1359,9 +1359,9 @@ function deformPoint(p) {
 }
 
 
-// ------------------------------------------------------------------------------------------------ the Ultron window
+// ------------------------------------------------------------------------------------------------ the EV window
 const OK_PARENT = (o) => { try { const u = new URL(o); return ['localhost', '127.0.0.1'].includes(u.hostname) && u.port === location.port; } catch { return false; } };
-addEventListener('message', (e) => { if (OK_PARENT(e.origin) && e.data?.state) setState(e.data.state, 'ultron'); });
+addEventListener('message', (e) => { if (OK_PARENT(e.origin) && e.data?.state) setState(e.data.state, 'ev'); });
 
 // ------------------------------------------------------------------------------------------------ sizing & loop
 function fit() {
@@ -1377,7 +1377,7 @@ fit();
 let last = performance.now(), drawn = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (now - drawn < 15.5) return;                                  // 60 FPS is enough behind the Ultron window
+  if (now - drawn < 15.5) return;                                  // 60 FPS is enough behind the EV window
   drawn = now;
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   clock.t += dt; U.uTime.value = clock.t;

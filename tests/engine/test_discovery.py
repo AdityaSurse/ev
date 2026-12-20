@@ -4,16 +4,16 @@ from __future__ import annotations
 
 from unittest import mock
 
-from ultron.core.config import UltronConfig
-from ultron.core.registry import EngineRegistry
-from ultron.engine._base import InferenceEngine
-from ultron.engine._discovery import (
+from ev.core.config import EvConfig
+from ev.core.registry import EngineRegistry
+from ev.engine._base import InferenceEngine
+from ev.engine._discovery import (
     _make_engine,
     discover_engines,
     discover_models,
     get_engine,
 )
-from ultron.engine.litellm import LiteLLMEngine
+from ev.engine.litellm import LiteLLMEngine
 
 
 class _FakeEngine(InferenceEngine):
@@ -53,9 +53,9 @@ class TestDiscoverEngines:
         _reg("healthy", "healthy")
         _reg("sick", "sick")
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=lambda k, c: _FakeEngine(healthy=(k == "healthy")),
         ):
             result = discover_engines(cfg)
@@ -66,10 +66,10 @@ class TestDiscoverEngines:
         _reg("a", "a")
         _reg("b", "b")
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.engine.default = "b"
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=lambda k, c: _FakeEngine(healthy=True),
         ):
             result = discover_engines(cfg)
@@ -108,9 +108,9 @@ class TestDiscoverEngines:
                     in_flight -= 1
                 return True
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=lambda k, c: _SlowEngine(healthy=True),
         ):
             start = time.monotonic()
@@ -142,7 +142,7 @@ class TestLiteLLMDiscovery:
         model.  Dropping that value while constructing the engine leaves the
         API and Web UI with an empty model list.
         """
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.intelligence.default_model = "groq/llama-3.3-70b-versatile"
         EngineRegistry.register_value("litellm", LiteLLMEngine)
 
@@ -156,14 +156,14 @@ class TestGetEngine:
         _reg("bad", "bad")
         _reg("good", "good")
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.engine.default = "bad"
 
         def _make(k, c):  # noqa: ANN001
             return _FakeEngine(healthy=(k == "good"))
 
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=_make,
         ):
             result = get_engine(cfg)
@@ -174,14 +174,14 @@ class TestGetEngine:
         _reg("requested", "requested")
         _reg("running", "running")
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.engine.default = "requested"
 
         def _make(k, c):  # noqa: ANN001
             return _FakeEngine(healthy=(k == "running"))
 
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=_make,
         ):
             result = get_engine(cfg, engine_key="requested")
@@ -190,7 +190,7 @@ class TestGetEngine:
         assert "Requested engine 'requested' is unavailable" in caplog.text
 
     def test_unknown_explicit_key_does_not_substitute(self, caplog) -> None:
-        cfg = UltronConfig()
+        cfg = EvConfig()
 
         result = get_engine(cfg, engine_key="not-registered")
 
@@ -205,7 +205,7 @@ class TestGetEngine:
         class _Cloud(_FakeEngine):
             is_cloud = True
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.engine.default = "bad-local"
 
         def _make(k, c):  # noqa: ANN001
@@ -216,7 +216,7 @@ class TestGetEngine:
             return _FakeEngine(healthy=(k == "z-local"))
 
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=_make,
         ):
             result = get_engine(cfg)
@@ -231,7 +231,7 @@ class TestGetEngine:
         class _Cloud(_FakeEngine):
             is_cloud = True
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.engine.default = "bad-local"
 
         def _make(k, c):  # noqa: ANN001
@@ -240,7 +240,7 @@ class TestGetEngine:
             return _Cloud(healthy=(k == "cloud-only"))
 
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=_make,
         ):
             result = get_engine(cfg)
@@ -262,7 +262,7 @@ class TestGetEngine:
             def can_serve(self, model: str) -> bool:
                 return model == "servable"
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.engine.default = "picky"
 
         def _make(k, c):  # noqa: ANN001
@@ -271,7 +271,7 @@ class TestGetEngine:
             return _FakeEngine(healthy=(k == "local"))
 
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=_make,
         ):
             # "picky" is healthy but cannot serve "other" -> fall back to "local"
@@ -293,12 +293,12 @@ class TestGetEngine:
         local engine down) returns None — surfacing a "start your local engine"
         failure instead.
         """
-        from ultron.engine.cloud import CloudEngine
+        from ev.engine.cloud import CloudEngine
 
         _reg("ollama", "ollama")
         EngineRegistry.register_value("cloud", CloudEngine)
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.engine.default = "ollama"
 
         def _make(k, c):  # noqa: ANN001
@@ -320,7 +320,7 @@ class TestGetEngine:
             return eng
 
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=_make,
         ):
             result = get_engine(cfg, model="qwen3.5:0.8b")
@@ -331,11 +331,11 @@ class TestGetEngine:
         """model=None keeps the legacy behaviour: first healthy engine wins."""
         _reg("primary", "primary")
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.engine.default = "primary"
 
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=lambda k, c: _FakeEngine(healthy=True),  # noqa: ANN001
         ):
             result = get_engine(cfg, model=None)
@@ -352,13 +352,13 @@ class TestMiningSidecarEngineHandoff:
         """When a mining sidecar exists with vllm_endpoint, discovery
         registers a ``vllm-pearl-mining`` engine in the EngineRegistry.
         """
-        from ultron.mining import _constants as mining_const
+        from ev.mining import _constants as mining_const
 
         monkeypatch.setattr(mining_const, "SIDECAR_PATH", written_sidecar)
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=lambda k, c: _FakeEngine(healthy=True),
         ):
             discover_engines(cfg)
@@ -369,14 +369,14 @@ class TestMiningSidecarEngineHandoff:
         self, tmp_path, monkeypatch
     ) -> None:
         """No mining sidecar → no ``vllm-pearl-mining`` engine registered."""
-        from ultron.mining import _constants as mining_const
+        from ev.mining import _constants as mining_const
 
         missing = tmp_path / "no-such-mining.json"
         monkeypatch.setattr(mining_const, "SIDECAR_PATH", missing)
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=lambda k, c: _FakeEngine(healthy=True),
         ):
             discover_engines(cfg)
@@ -404,13 +404,13 @@ class TestMiningSidecarEngineHandoff:
                 }
             )
         )
-        from ultron.mining import _constants as mining_const
+        from ev.mining import _constants as mining_const
 
         monkeypatch.setattr(mining_const, "SIDECAR_PATH", sidecar)
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         with mock.patch(
-            "ultron.engine._discovery._make_engine",
+            "ev.engine._discovery._make_engine",
             side_effect=lambda k, c: _FakeEngine(healthy=True),
         ):
             discover_engines(cfg)
@@ -419,22 +419,22 @@ class TestMiningSidecarEngineHandoff:
 
 
 def test_local_fallback_prefers_ollama_over_hosted_nim(monkeypatch):
-    from ultron.engine.nim import NIMEngine
+    from ev.engine.nim import NIMEngine
 
     monkeypatch.delenv("NIM_HOST", raising=False)
     _reg("broken", "broken")
-    config = UltronConfig()
+    config = EvConfig()
     config.engine.default = "broken"
     nim = NIMEngine()
     local = _FakeEngine()
     try:
         with (
             mock.patch(
-                "ultron.engine._discovery._make_engine",
+                "ev.engine._discovery._make_engine",
                 return_value=_FakeEngine(healthy=False),
             ),
             mock.patch(
-                "ultron.engine._discovery.discover_engines",
+                "ev.engine._discovery.discover_engines",
                 return_value=[("nim", nim), ("ollama", local)],
             ),
         ):

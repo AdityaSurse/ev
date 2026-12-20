@@ -7,16 +7,16 @@
 # Required env vars:
 #   HERMES_AGENT_PATH   - path to pinned hermes-agent checkout
 #   OPENCLAW_PATH       - path to pinned openclaw checkout
-#   ULTRON_MOCK_LLM_URL - OpenAI-compatible endpoint (Ollama or vLLM)
+#   EV_MOCK_LLM_URL - OpenAI-compatible endpoint (Ollama or vLLM)
 #
 # Optional:
-#   ULTRON_ALLOW_COMMIT_DRIFT=1  - bypass commit-pin enforcement
+#   EV_ALLOW_COMMIT_DRIFT=1  - bypass commit-pin enforcement
 
 set -euo pipefail
 
 : "${HERMES_AGENT_PATH:?must be set}"
 : "${OPENCLAW_PATH:?must be set}"
-: "${ULTRON_MOCK_LLM_URL:?must be set (e.g. http://localhost:11434/v1)}"
+: "${EV_MOCK_LLM_URL:?must be set (e.g. http://localhost:11434/v1)}"
 
 # OpenClaw prerequisites: Node version + dist/ dir
 NODE_VERSION=$(node --version 2>&1 || echo "v0")
@@ -35,7 +35,7 @@ cd "$REPO_ROOT"
 
 echo "==> Verifying commit pins"
 uv run python -c "
-from ultron.evals.comparison.third_party import (
+from ev.evals.comparison.third_party import (
     load_third_party_config, verify_commit_pin,
 )
 cfg = load_third_party_config()
@@ -55,14 +55,14 @@ SMOKE_MODEL="qwen-9b"
 
 for fwk in "${SMOKE_FRAMEWORKS[@]}"; do
   for bench in "${SMOKE_BENCHES[@]}"; do
-    uv run python -m ultron.evals.comparison.make_configs \
+    uv run python -m ev.evals.comparison.make_configs \
       --framework "$fwk" \
       --model "$SMOKE_MODEL" \
       --benchmark "$bench" \
       --output-dir "$CONFIG_DIR" >/dev/null
     config="${CONFIG_DIR}/${bench}-${fwk}-${SMOKE_MODEL}.toml"
     run_dir="results/smoke/${fwk}/${SMOKE_MODEL}/${bench}/"
-    ULTRON_BACKEND_BASE_URL="$ULTRON_MOCK_LLM_URL" uv run python - "$config" "$run_dir" <<'PY'
+    EV_BACKEND_BASE_URL="$EV_MOCK_LLM_URL" uv run python - "$config" "$run_dir" <<'PY'
 from pathlib import Path
 import re
 import sys
@@ -76,15 +76,15 @@ path.write_text(text)
 PY
     echo "  ▸ $fwk × $bench"
     mkdir -p "$run_dir"
-    ULTRON_BACKEND_BASE_URL="$ULTRON_MOCK_LLM_URL" \
-    ULTRON_BACKEND_API_KEY="${ULTRON_BACKEND_API_KEY:-smoke}" \
-    uv run python -m ultron.evals run --config "$config" \
+    EV_BACKEND_BASE_URL="$EV_MOCK_LLM_URL" \
+    EV_BACKEND_API_KEY="${EV_BACKEND_API_KEY:-smoke}" \
+    uv run python -m ev.evals run --config "$config" \
       || echo "    FAILED (continuing)"
   done
 done
 
 echo "==> Generating T1 from smoke results"
-uv run python -m ultron.evals.comparison.table_gen \
+uv run python -m ev.evals.comparison.table_gen \
     --results-glob "results/smoke/**/*.summary.json" \
     --tables T1 \
     --output-dir results/smoke/tables/

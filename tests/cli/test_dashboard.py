@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ultron.cli.dashboard import DashboardApp
+from ev.cli.dashboard import DashboardApp
 
 
 class TestDashboard:

@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from ultron.a2a.protocol import (
+from ev.a2a.protocol import (
     A2ARequest,
     A2AResponse,
     A2ATask,
     AgentCard,
     TaskState,
 )
-from ultron.a2a.server import A2AServer
-from ultron.core.events import EventBus, EventType
+from ev.a2a.server import A2AServer
+from ev.core.events import EventBus, EventType
 
 
 class TestAgentCard:

@@ -20,9 +20,9 @@ import pytest
 
 fastapi = pytest.importorskip("fastapi")
 
-from ultron.agents._stubs import AgentResult  # noqa: E402
-from ultron.server.models import ChatCompletionRequest, ChatMessage  # noqa: E402
-from ultron.server.routes import (  # noqa: E402
+from ev.agents._stubs import AgentResult  # noqa: E402
+from ev.server.models import ChatCompletionRequest, ChatMessage  # noqa: E402
+from ev.server.routes import (  # noqa: E402
     _agent_model_locks,
     _get_agent_model_lock,
     _handle_agent,

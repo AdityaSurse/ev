@@ -7,7 +7,7 @@ export interface AgentEvent {
   data: Record<string, unknown>;
 }
 
-const WS_AUTH_PROTOCOL = 'ultron.auth.v1';
+const WS_AUTH_PROTOCOL = 'ev.auth.v1';
 const WS_KEY_PROTOCOL_PREFIX = 'openjarvis.key.b64url.';
 
 function utf8ToBase64Url(value: string): string {

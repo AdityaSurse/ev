@@ -7,13 +7,13 @@ const SAID = [
 ];
 
 describe('isPastEcho', () => {
-  it("ignores Ultron's own words coming back through the mic", () => {
+  it("ignores EV's own words coming back through the mic", () => {
     expect(isPastEcho('self test passed all 20 checks good', SAID)).toBe(true);
     expect(isPastEcho('say show the report to see every check', SAID)).toBe(true);
     expect(isPastEcho('a restart button in the desktop app and the browser', SAID)).toBe(true);
   });
   it('lets the user through, even reusing its words', () => {
-    expect(isPastEcho('Ultron, can you add a restart button in desktop app as well as browser?', SAID)).toBe(false);
+    expect(isPastEcho('EV, can you add a restart button in desktop app as well as browser?', SAID)).toBe(false);
     expect(isPastEcho('make sure the restart button change is minimal', SAID)).toBe(false);
     expect(isPastEcho('show the report', SAID)).toBe(false); // short command
     expect(isPastEcho('self test passed all checks', [])).toBe(false); // nothing said

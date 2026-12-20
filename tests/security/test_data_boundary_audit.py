@@ -6,8 +6,8 @@ import os
 import pytest
 
 from tests.tools.test_tool_registration import EXPECTED_TOOLS as EXPECTED_BUILTIN_TOOLS
-from ultron.core.config import UltronConfig, load_config
-from ultron.security.data_boundary_audit import (
+from ev.core.config import EvConfig, load_config
+from ev.security.data_boundary_audit import (
     API_KEY_ENV_VARS,
     BROWSER_TOOLS,
     CHANNEL_OUTBOUND_TOOLS,
@@ -117,10 +117,10 @@ def _ids(report):
 def _low_noise_config():
     """Baseline config with no warn/fail findings under an empty scan root.
 
-    UltronConfig defaults include absolute store paths under the real
+    EvConfig defaults include absolute store paths under the real
     OPENJARVIS_HOME; clear those so tests only see artifacts under tmp_path.
     """
-    config = UltronConfig()
+    config = EvConfig()
     config.analytics.enabled = False
     config.traces.enabled = False
     config.telemetry.enabled = False
@@ -169,7 +169,7 @@ def _low_noise_config():
 
 def test_missing_config_does_not_report_dataclass_defaults(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    config = UltronConfig()
+    config = EvConfig()
 
     report = build_data_boundary_report(config, tmp_path, config_loaded=False)
 
@@ -180,7 +180,7 @@ def test_missing_config_does_not_report_dataclass_defaults(tmp_path, monkeypatch
 
 
 def test_config_error_returns_fail_finding_without_crashing(tmp_path):
-    config = UltronConfig()
+    config = EvConfig()
 
     report = build_data_boundary_report(
         config,
@@ -1229,7 +1229,7 @@ def test_knowledge_db_posix_permissions_checked(tmp_path):
 
 
 def test_browser_resolver_tools_are_all_classified():
-    from ultron.agents.tool_resolver import BROWSER_SUB_TOOLS
+    from ev.agents.tool_resolver import BROWSER_SUB_TOOLS
 
     assert set(BROWSER_SUB_TOOLS) <= BROWSER_TOOLS
 
@@ -1446,35 +1446,35 @@ class TestWebSearchDestination:
             monkeypatch.delenv(key, raising=False)
 
     def test_keyless_youcom_is_named(self, monkeypatch):
-        from ultron.security.data_boundary_audit import _web_search_destination
+        from ev.security.data_boundary_audit import _web_search_destination
 
         self._clear(monkeypatch)
         assert "You.com" in _web_search_destination()
         assert "keyless" in _web_search_destination()
 
     def test_keyed_youcom_is_named(self, monkeypatch):
-        from ultron.security.data_boundary_audit import _web_search_destination
+        from ev.security.data_boundary_audit import _web_search_destination
 
         self._clear(monkeypatch)
         monkeypatch.setenv("YOUDOTCOM_API_KEY", "ydc-key")
         assert "keyed" in _web_search_destination()
 
     def test_tavily_is_named(self, monkeypatch):
-        from ultron.security.data_boundary_audit import _web_search_destination
+        from ev.security.data_boundary_audit import _web_search_destination
 
         self._clear(monkeypatch)
         monkeypatch.setenv("TAVILY_API_KEY", "tvly-key")
         assert "Tavily" in _web_search_destination()
 
     def test_duckduckgo_is_named(self, monkeypatch):
-        from ultron.security.data_boundary_audit import _web_search_destination
+        from ev.security.data_boundary_audit import _web_search_destination
 
         self._clear(monkeypatch)
         monkeypatch.setenv("OPENJARVIS_WEB_SEARCH_ENGINE", "duckduckgo")
         assert "DuckDuckGo" in _web_search_destination()
 
     def test_serply_is_named(self, monkeypatch):
-        from ultron.security.data_boundary_audit import _web_search_destination
+        from ev.security.data_boundary_audit import _web_search_destination
 
         self._clear(monkeypatch)
         monkeypatch.setenv("SERPLY_API_KEY", "srp-key")
@@ -1483,7 +1483,7 @@ class TestWebSearchDestination:
     def test_serply_region_is_named_when_configured(self, monkeypatch):
         """The proxy region decides which country's Google answers the query,
         so the audit has to disclose it and not just the vendor."""
-        from ultron.security.data_boundary_audit import _web_search_destination
+        from ev.security.data_boundary_audit import _web_search_destination
 
         self._clear(monkeypatch)
         monkeypatch.setenv("SERPLY_API_KEY", "srp-key")
@@ -1491,15 +1491,15 @@ class TestWebSearchDestination:
         assert "region DE" in _web_search_destination()
 
     def test_firecrawl_is_named(self, monkeypatch):
-        from ultron.security.data_boundary_audit import _web_search_destination
+        from ev.security.data_boundary_audit import _web_search_destination
 
         self._clear(monkeypatch)
         monkeypatch.setenv("FIRECRAWL_API_KEY", "fc-test")
         assert _web_search_destination() == "Firecrawl search API"
 
     def test_blank_firecrawl_configuration_matches_runtime(self, monkeypatch):
-        from ultron.security.data_boundary_audit import _web_search_destination
-        from ultron.tools.web_search import WebSearchTool
+        from ev.security.data_boundary_audit import _web_search_destination
+        from ev.tools.web_search import WebSearchTool
 
         self._clear(monkeypatch)
         monkeypatch.setenv("FIRECRAWL_API_KEY", " \n")
@@ -1510,7 +1510,7 @@ class TestWebSearchDestination:
     def test_firecrawl_self_hosted_names_only_the_host(self, monkeypatch):
         """A self-hosted instance keeps queries off the hosted API, so the
         audit says so, without echoing a URL that may carry credentials."""
-        from ultron.security.data_boundary_audit import _web_search_destination
+        from ev.security.data_boundary_audit import _web_search_destination
 
         self._clear(monkeypatch)
         monkeypatch.setenv("FIRECRAWL_API_KEY", "fc-test")
@@ -1521,7 +1521,7 @@ class TestWebSearchDestination:
         assert "pw" not in destination
 
     def test_keyless_self_hosted_firecrawl_is_named(self, monkeypatch):
-        from ultron.security.data_boundary_audit import _web_search_destination
+        from ev.security.data_boundary_audit import _web_search_destination
 
         self._clear(monkeypatch)
         monkeypatch.setenv("FIRECRAWL_API_URL", "http://localhost:3002")
@@ -1530,8 +1530,8 @@ class TestWebSearchDestination:
     def test_matches_the_tool_resolution(self, monkeypatch):
         """Guard against the audit's copy of the precedence rule drifting from
         WebSearchTool._resolve_engine, which is the source of truth."""
-        from ultron.security.data_boundary_audit import _web_search_destination
-        from ultron.tools.web_search import WebSearchTool
+        from ev.security.data_boundary_audit import _web_search_destination
+        from ev.tools.web_search import WebSearchTool
 
         labels = {
             "youcom": "You.com",
@@ -1583,7 +1583,7 @@ class TestWebSearchDestination:
 def test_nim_boundary_matches_its_effective_endpoint(
     tmp_path, monkeypatch, host, is_cloud
 ):
-    from ultron.engine.nim import NIMEngine
+    from ev.engine.nim import NIMEngine
 
     monkeypatch.delenv("NIM_API_KEY", raising=False)
     if host is None:

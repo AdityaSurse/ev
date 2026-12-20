@@ -4,11 +4,11 @@ A personalized daily briefing that collects data from your connected services, s
 
 ## Quickstart (5 minutes)
 
-### 1. Install and set up Ultron
+### 1. Install and set up EV
 
 ```bash
 git clone https://github.com/codeWithNitish01/OpenUltron.git
-cd OpenUltron
+cd EV
 uv sync --extra dev
 ```
 
@@ -34,7 +34,7 @@ default_model = "qwen3.5:9b"
 enabled = true
 schedule = "0 6 * * *"          # 6 AM daily (cron syntax)
 timezone = "America/Los_Angeles"
-persona = "ultron"
+persona = "ev"
 honorific = "sir"               # or "ma'am", "boss", etc.
 tts_backend = "cartesia"        # or "openai"
 voice_id = "c8f7835e-28a3-4f0c-80d7-c1302ac62aae"  # Alistair (British male)
@@ -58,18 +58,18 @@ sources = ["weather", "hackernews", "news_rss"]
 
 ```bash
 # Google (one flow covers Gmail, Calendar, Tasks, Contacts, Drive)
-ultron connect gdrive
+ev connect gdrive
 # Paste: <client_id>:<client_secret> — browser opens automatically
 
 # Oura Ring (personal access token)
-ultron connect oura
+ev connect oura
 # Paste your token from https://cloud.ouraring.com/personal-access-tokens
 
 # Spotify
-ultron connect spotify
+ev connect spotify
 
 # Strava
-ultron connect strava
+ev connect strava
 ```
 
 For Weather, GitHub, and News — save credential files directly:
@@ -107,7 +107,7 @@ export OPENAI_API_KEY="sk-proj-..."
 ### 6. Run your first digest
 
 ```bash
-CARTESIA_API_KEY="sk_car_..." ultron digest --fresh
+CARTESIA_API_KEY="sk_car_..." ev digest --fresh
 ```
 
 The digest will:
@@ -119,18 +119,18 @@ The digest will:
 ## CLI Commands
 
 ```bash
-ultron digest --fresh          # Generate a new digest now
-ultron digest                  # Show today's cached digest
-ultron digest --text-only      # Print text without audio
-ultron digest --history        # Show past digests
-ultron digest --schedule "0 6 * * *"   # Set daily schedule
-ultron digest --schedule off   # Disable schedule
-ultron digest --schedule       # Show current schedule
+ev digest --fresh          # Generate a new digest now
+ev digest                  # Show today's cached digest
+ev digest --text-only      # Print text without audio
+ev digest --history        # Show past digests
+ev digest --schedule "0 6 * * *"   # Set daily schedule
+ev digest --schedule off   # Disable schedule
+ev digest --schedule       # Show current schedule
 ```
 
 ## Saying "Good morning"
 
-When chatting with Ultron (via CLI, desktop, or browser), saying "Good morning" or "morning digest" automatically triggers the digest — no need to use the `digest` command explicitly.
+When chatting with EV (via CLI, desktop, or browser), saying "Good morning" or "morning digest" automatically triggers the digest — no need to use the `digest` command explicitly.
 
 ## Configuration Reference
 
@@ -150,7 +150,7 @@ The `sections` list controls what the digest covers, in order of priority:
 
 Cartesia uses `sonic-3` by default. Set `CARTESIA_MODEL` to use another
 supported model; an explicit backend constructor model takes precedence.
-For example: `CARTESIA_MODEL=sonic-3.5 ultron digest --fresh`.
+For example: `CARTESIA_MODEL=sonic-3.5 ev digest --fresh`.
 
 **Cartesia** (recommended — natural, expressive):
 | Voice | ID | Description |
@@ -170,7 +170,7 @@ For example: `CARTESIA_MODEL=sonic-3.5 ultron digest --fresh`.
 
 ### Persona
 
-The `persona` field loads a prompt file from `configs/ultron/prompts/personas/{name}.md`. The default `ultron` persona delivers briefings with dry British wit, prioritizes urgent items, and interprets health data as trends rather than raw numbers.
+The `persona` field loads a prompt file from `configs/ev/prompts/personas/{name}.md`. The default `ev` persona delivers briefings with dry British wit, prioritizes urgent items, and interprets health data as trends rather than raw numbers.
 
 To create a custom persona, add a new `.md` file in the personas directory.
 
@@ -195,7 +195,7 @@ Add any RSS or Atom feed to `~/.openjarvis/connectors/news_rss.json`:
 The digest is also available via the FastAPI server:
 
 ```bash
-ultron serve  # Start the server
+ev serve  # Start the server
 
 # GET  /api/digest           — Get today's digest text
 # GET  /api/digest/audio     — Stream the digest audio (MP3)
@@ -211,9 +211,9 @@ The desktop and browser apps show an inline audio player when a digest is genera
 
 ## Troubleshooting
 
-**"No digest for today"** — Run `ultron digest --fresh` to generate one.
+**"No digest for today"** — Run `ev digest --fresh` to generate one.
 
-**Empty sections** — Check connector status with `ultron connect --list`. Ensure tokens haven't expired (Google/Spotify tokens expire after 1 hour and are auto-refreshed on next use).
+**Empty sections** — Check connector status with `ev connect --list`. Ensure tokens haven't expired (Google/Spotify tokens expire after 1 hour and are auto-refreshed on next use).
 
 **Weather not working** — OpenWeatherMap API keys can take up to 2 hours to activate after creation. Use the format `City,State,Country` (e.g., `Palo Alto,CA,US`).
 

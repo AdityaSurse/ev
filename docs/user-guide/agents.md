@@ -1,6 +1,6 @@
 # Agents
 
-Agents are the agentic logic layer of Ultron. They determine how a query is processed -- whether it goes directly to a model, through a tool-calling loop, via ReAct reasoning, CodeAct code execution, recursive decomposition, or an external agent runtime. All agents implement the `BaseAgent` ABC and are registered via the `AgentRegistry`.
+Agents are the agentic logic layer of EV. They determine how a query is processed -- whether it goes directly to a model, through a tool-calling loop, via ReAct reasoning, CodeAct code execution, recursive decomposition, or an external agent runtime. All agents implement the `BaseAgent` ABC and are registered via the `AgentRegistry`.
 
 ## Overview
 
@@ -72,8 +72,8 @@ A single install can answer as different personas without changing global config
 Select one per invocation, or opt out entirely:
 
 ```bash
-ultron ask --persona work  "summarize my open PRs"
-ultron ask --persona none  "what is 2 + 2?"     # inject no persona
+ev ask --persona work  "summarize my open PRs"
+ev ask --persona none  "what is 2 + 2?"     # inject no persona
 ```
 
 Set `persona_name` under `[memory_files]` to make a named persona the default. `persona_name = "none"` (equivalently `--persona none`) disables persona injection for that run.
@@ -90,7 +90,7 @@ All agents extend the abstract `BaseAgent` class.
 
 ```python
 from abc import ABC, abstractmethod
-from ultron.agents._stubs import AgentContext, AgentResult
+from ev.agents._stubs import AgentContext, AgentResult
 
 class BaseAgent(ABC):
     agent_id: str
@@ -233,7 +233,7 @@ Models may also return one complete JSON object, optionally inside a JSON code f
 **When to use:** For queries that benefit from explicit step-by-step reasoning with tool use, where you want visibility into the agent's thought process.
 
 !!! note "Backward compatibility"
-    The registry alias `"react"` maps to `NativeReActAgent`. The old import `from ultron.agents.react import ReActAgent` also still works.
+    The registry alias `"react"` maps to `NativeReActAgent`. The old import `from ev.agents.react import ReActAgent` also still works.
 
 ---
 
@@ -334,33 +334,33 @@ The `OpenHandsAgent` wraps the real `openhands-sdk` package for AI-driven softwa
 
 ```bash
 # Simple agent
-ultron ask --agent simple "What is the capital of France?"
+ev ask --agent simple "What is the capital of France?"
 
 # Orchestrator with tools
-ultron ask --agent orchestrator --tools calculator,think "What is sqrt(256)?"
+ev ask --agent orchestrator --tools calculator,think "What is sqrt(256)?"
 
 # NativeReActAgent
-ultron ask --agent native_react --tools calculator "What is 2+2?"
+ev ask --agent native_react --tools calculator "What is 2+2?"
 
 # ReAct alias (same as native_react)
-ultron ask --agent react --tools calculator,think "Solve step by step: 15% of 340"
+ev ask --agent react --tools calculator,think "Solve step by step: 15% of 340"
 
 # NativeOpenHandsAgent
-ultron ask --agent native_openhands --tools calculator,web_search "Summarize example.com"
+ev ask --agent native_openhands --tools calculator,web_search "Summarize example.com"
 
 # RLMAgent
-ultron ask --agent rlm "Summarize this long document"
+ev ask --agent rlm "Summarize this long document"
 
 # OpenHands SDK agent
-ultron ask --agent openhands "Fix the bug in test_utils.py"
+ev ask --agent openhands "Fix the bug in test_utils.py"
 ```
 
 ### Via Python SDK
 
 ```python
-from ultron import Ultron
+from ev import EV
 
-j = Ultron()
+j = EV()
 
 # Simple agent
 response = j.ask("Hello", agent="simple")
@@ -425,10 +425,10 @@ The `ClaudeCodeAgent` wraps the `@anthropic-ai/claude-agent-sdk` package via a b
 | `system_prompt`  | `str`             | `""`                | Additional system prompt for the agent           |
 | `timeout`        | `int`             | `300`               | Subprocess timeout in seconds                    |
 
-**When to use:** For software engineering tasks where the Claude Agent SDK's built-in tools (code editing, bash execution, file operations) provide capabilities beyond what Ultron tool-calling agents support.
+**When to use:** For software engineering tasks where the Claude Agent SDK's built-in tools (code editing, bash execution, file operations) provide capabilities beyond what EV tool-calling agents support.
 
 ```python
-from ultron.agents.claude_code import ClaudeCodeAgent
+from ev.agents.claude_code import ClaudeCodeAgent
 
 agent = ClaudeCodeAgent(
     engine=None,          # not used
@@ -443,20 +443,20 @@ print(result.content)
 
 ```bash
 # Via CLI
-ultron ask --agent claude_code "Refactor the tests to use pytest fixtures"
+ev ask --agent claude_code "Refactor the tests to use pytest fixtures"
 ```
 
 !!! info "accepts_tools = False"
-    `ClaudeCodeAgent` does not accept Ultron tools via `--tools`. Tool access for the Claude agent is configured separately via the `allowed_tools` constructor parameter, which passes tool names understood by the Claude Agent SDK itself.
+    `ClaudeCodeAgent` does not accept EV tools via `--tools`. Tool access for the Claude agent is configured separately via the `allowed_tools` constructor parameter, which passes tool names understood by the Claude Agent SDK itself.
 
 ---
 
 ## OpenCodeAgent
 
-The `OpenCodeAgent` delegates coding tasks to [opencode](https://opencode.ai), the open-source coding agent, running it **on your local engine**. opencode handles the agentic loop, file edits, and tool use; Ultron supplies the model — keeping coding-agent work local-first.
+The `OpenCodeAgent` delegates coding tasks to [opencode](https://opencode.ai), the open-source coding agent, running it **on your local engine**. opencode handles the agentic loop, file edits, and tool use; EV supplies the model — keeping coding-agent work local-first.
 
 !!! warning "Requirements"
-    Requires the `opencode` binary on `PATH` (`npm i -g opencode-ai` or `brew install anomalyco/tap/opencode`). It is **not** bundled; `run()` returns a clear error if it is missing. No `ANTHROPIC_API_KEY` needed — inference goes through your Ultron engine.
+    Requires the `opencode` binary on `PATH` (`npm i -g opencode-ai` or `brew install anomalyco/tap/opencode`). It is **not** bundled; `run()` returns a clear error if it is missing. No `ANTHROPIC_API_KEY` needed — inference goes through your EV engine.
 
 **How it works:**
 
@@ -481,7 +481,7 @@ The `OpenCodeAgent` delegates coding tasks to [opencode](https://opencode.ai), t
 | `timeout`           | `int`             | `600`            | HTTP timeout in seconds                                  |
 
 ```python
-from ultron.agents.opencode import OpenCodeAgent
+from ev.agents.opencode import OpenCodeAgent
 
 agent = OpenCodeAgent(engine, "qwen3:8b", workspace="/path/to/project", agent="build")
 result = agent.run("Add type hints to utils.py and run the tests")
@@ -491,7 +491,7 @@ agent.close()
 
 ```bash
 # Via CLI (opencode must be installed)
-ultron ask --agent opencode "Refactor the parser to use a state machine"
+ev ask --agent opencode "Refactor the parser to use a state machine"
 ```
 
 !!! tip "Pass-through providers"
@@ -541,7 +541,7 @@ The `OperativeAgent` is a persistent, scheduled autonomous agent with built-in s
 **When to use:** For autonomous agents that run on a schedule (e.g., via `TaskScheduler`) and need to maintain state between invocations. The agent automatically manages session history and state persistence across ticks.
 
 ```python
-from ultron.agents.operative import OperativeAgent
+from ev.agents.operative import OperativeAgent
 
 agent = OperativeAgent(
     engine,
@@ -557,7 +557,7 @@ result = agent.run("Generate today's report")
 
 ```bash
 # Via CLI
-ultron ask --agent operative "Check system status"
+ev ask --agent operative "Check system status"
 ```
 
 ### Managed-agent budgets
@@ -629,7 +629,7 @@ The `MonitorOperativeAgent` is a long-horizon agent with four configurable strat
 **When to use:** For long-horizon benchmark evaluation and complex multi-step tasks that benefit from configurable strategies for memory management, context compression, and task decomposition. Particularly useful for benchmarks like GAIA, FRAMES, and LifelongAgent where strategy selection impacts performance.
 
 ```python
-from ultron.agents.monitor_operative import MonitorOperativeAgent
+from ev.agents.monitor_operative import MonitorOperativeAgent
 
 agent = MonitorOperativeAgent(
     engine,
@@ -648,7 +648,7 @@ result = agent.run("Investigate the root cause of the production outage")
 
 ```bash
 # Via CLI
-ultron ask --agent monitor_operative "Analyze the security audit findings"
+ev ask --agent monitor_operative "Analyze the security audit findings"
 ```
 
 ---
@@ -680,8 +680,8 @@ See also the [`ContainerRunner`](#containerrunner) reference below, which manage
 | `bus`                  | `EventBus`        | `None`       | Event bus for telemetry                           |
 
 ```python
-from ultron.sandbox import ContainerRunner, SandboxedAgent
-from ultron.agents.simple import SimpleAgent
+from ev.sandbox import ContainerRunner, SandboxedAgent
+from ev.agents.simple import SimpleAgent
 
 runner = ContainerRunner(
     image="openjarvis-sandbox:latest",
@@ -737,7 +737,7 @@ If `mount_allowlist_path` is not set, no root restriction is applied. Blocked pa
 Agents are registered via the `@AgentRegistry.register()` decorator. This makes them discoverable by name at runtime:
 
 ```python
-from ultron.core.registry import AgentRegistry
+from ev.core.registry import AgentRegistry
 
 # Check if an agent is registered
 AgentRegistry.contains("orchestrator")  # True

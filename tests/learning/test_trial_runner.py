@@ -1,13 +1,13 @@
-"""Tests for ultron.optimize.trial_runner module."""
+"""Tests for ev.optimize.trial_runner module."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from ultron.evals.core.types import RunConfig, RunSummary
-from ultron.learning.optimize.trial_runner import TrialRunner
-from ultron.learning.optimize.types import TrialConfig, TrialResult
+from ev.evals.core.types import RunConfig, RunSummary
+from ev.learning.optimize.trial_runner import TrialRunner
+from ev.learning.optimize.types import TrialConfig, TrialResult
 
 
 class TestTrialRunnerInit:
@@ -61,7 +61,7 @@ class TestBuildRunConfig:
         recipe = trial.to_recipe()
         cfg = runner._build_run_config(trial, recipe)
 
-        assert cfg.backend == "ultron-agent"
+        assert cfg.backend == "ev-agent"
         assert cfg.agent_name == "native_react"
 
     def test_no_agent_maps_to_direct_backend(self) -> None:
@@ -73,7 +73,7 @@ class TestBuildRunConfig:
         recipe = trial.to_recipe()
         cfg = runner._build_run_config(trial, recipe)
 
-        assert cfg.backend == "ultron-direct"
+        assert cfg.backend == "ev-direct"
         assert cfg.agent_name is None
 
     def test_tools_mapping(self) -> None:
@@ -166,7 +166,7 @@ class TestRunTrial:
         defaults = dict(
             benchmark="supergpqa",
             category="reasoning",
-            backend="ultron-direct",
+            backend="ev-direct",
             model="qwen3:8b",
             total_samples=50,
             scored_samples=48,
@@ -182,11 +182,11 @@ class TestRunTrial:
         defaults.update(overrides)
         return RunSummary(**defaults)
 
-    @patch("ultron.evals.cli._build_scorer")
-    @patch("ultron.evals.cli._build_judge_backend")
-    @patch("ultron.evals.cli._build_dataset")
-    @patch("ultron.evals.cli._build_backend")
-    @patch("ultron.evals.core.runner.EvalRunner")
+    @patch("ev.evals.cli._build_scorer")
+    @patch("ev.evals.cli._build_judge_backend")
+    @patch("ev.evals.cli._build_dataset")
+    @patch("ev.evals.cli._build_backend")
+    @patch("ev.evals.core.runner.EvalRunner")
     def test_run_trial_returns_trial_result(
         self,
         mock_runner_cls,
@@ -219,11 +219,11 @@ class TestRunTrial:
         mock_runner_cls.assert_called_once()
         mock_runner_instance.run.assert_called_once()
 
-    @patch("ultron.evals.cli._build_scorer")
-    @patch("ultron.evals.cli._build_judge_backend")
-    @patch("ultron.evals.cli._build_dataset")
-    @patch("ultron.evals.cli._build_backend")
-    @patch("ultron.evals.core.runner.EvalRunner")
+    @patch("ev.evals.cli._build_scorer")
+    @patch("ev.evals.cli._build_judge_backend")
+    @patch("ev.evals.cli._build_dataset")
+    @patch("ev.evals.cli._build_backend")
+    @patch("ev.evals.core.runner.EvalRunner")
     def test_run_trial_accuracy_from_summary(
         self,
         mock_runner_cls,
@@ -243,11 +243,11 @@ class TestRunTrial:
 
         assert result.accuracy == 0.92
 
-    @patch("ultron.evals.cli._build_scorer")
-    @patch("ultron.evals.cli._build_judge_backend")
-    @patch("ultron.evals.cli._build_dataset")
-    @patch("ultron.evals.cli._build_backend")
-    @patch("ultron.evals.core.runner.EvalRunner")
+    @patch("ev.evals.cli._build_scorer")
+    @patch("ev.evals.cli._build_judge_backend")
+    @patch("ev.evals.cli._build_dataset")
+    @patch("ev.evals.cli._build_backend")
+    @patch("ev.evals.core.runner.EvalRunner")
     def test_run_trial_tokens_summed(
         self,
         mock_runner_cls,
@@ -270,11 +270,11 @@ class TestRunTrial:
 
         assert result.total_tokens == 5000
 
-    @patch("ultron.evals.cli._build_scorer")
-    @patch("ultron.evals.cli._build_judge_backend")
-    @patch("ultron.evals.cli._build_dataset")
-    @patch("ultron.evals.cli._build_backend")
-    @patch("ultron.evals.core.runner.EvalRunner")
+    @patch("ev.evals.cli._build_scorer")
+    @patch("ev.evals.cli._build_judge_backend")
+    @patch("ev.evals.cli._build_dataset")
+    @patch("ev.evals.cli._build_backend")
+    @patch("ev.evals.core.runner.EvalRunner")
     def test_run_trial_summary_attached(
         self,
         mock_runner_cls,
@@ -294,11 +294,11 @@ class TestRunTrial:
 
         assert result.summary is summary
 
-    @patch("ultron.evals.cli._build_scorer")
-    @patch("ultron.evals.cli._build_judge_backend")
-    @patch("ultron.evals.cli._build_dataset")
-    @patch("ultron.evals.cli._build_backend")
-    @patch("ultron.evals.core.runner.EvalRunner")
+    @patch("ev.evals.cli._build_scorer")
+    @patch("ev.evals.cli._build_judge_backend")
+    @patch("ev.evals.cli._build_dataset")
+    @patch("ev.evals.cli._build_backend")
+    @patch("ev.evals.core.runner.EvalRunner")
     def test_run_trial_failure_modes_on_errors(
         self,
         mock_runner_cls,
@@ -319,11 +319,11 @@ class TestRunTrial:
         assert len(result.failure_modes) == 1
         assert "5" in result.failure_modes[0]
 
-    @patch("ultron.evals.cli._build_scorer")
-    @patch("ultron.evals.cli._build_judge_backend")
-    @patch("ultron.evals.cli._build_dataset")
-    @patch("ultron.evals.cli._build_backend")
-    @patch("ultron.evals.core.runner.EvalRunner")
+    @patch("ev.evals.cli._build_scorer")
+    @patch("ev.evals.cli._build_judge_backend")
+    @patch("ev.evals.cli._build_dataset")
+    @patch("ev.evals.cli._build_backend")
+    @patch("ev.evals.core.runner.EvalRunner")
     def test_run_trial_no_failure_modes_when_clean(
         self,
         mock_runner_cls,
@@ -343,11 +343,11 @@ class TestRunTrial:
 
         assert result.failure_modes == []
 
-    @patch("ultron.evals.cli._build_scorer")
-    @patch("ultron.evals.cli._build_judge_backend")
-    @patch("ultron.evals.cli._build_dataset")
-    @patch("ultron.evals.cli._build_backend")
-    @patch("ultron.evals.core.runner.EvalRunner")
+    @patch("ev.evals.cli._build_scorer")
+    @patch("ev.evals.cli._build_judge_backend")
+    @patch("ev.evals.cli._build_dataset")
+    @patch("ev.evals.cli._build_backend")
+    @patch("ev.evals.core.runner.EvalRunner")
     def test_run_trial_closes_backends(
         self,
         mock_runner_cls,
@@ -370,11 +370,11 @@ class TestRunTrial:
         mock_backend.close.assert_called_once()
         mock_judge.close.assert_called_once()
 
-    @patch("ultron.evals.cli._build_scorer")
-    @patch("ultron.evals.cli._build_judge_backend")
-    @patch("ultron.evals.cli._build_dataset")
-    @patch("ultron.evals.cli._build_backend")
-    @patch("ultron.evals.core.runner.EvalRunner")
+    @patch("ev.evals.cli._build_scorer")
+    @patch("ev.evals.cli._build_judge_backend")
+    @patch("ev.evals.cli._build_dataset")
+    @patch("ev.evals.cli._build_backend")
+    @patch("ev.evals.core.runner.EvalRunner")
     def test_run_trial_populates_sample_scores(
         self,
         mock_runner_cls,
@@ -383,7 +383,7 @@ class TestRunTrial:
         mock_build_judge,
         mock_build_scorer,
     ) -> None:
-        from ultron.evals.core.types import EvalResult
+        from ev.evals.core.types import EvalResult
 
         summary = self._make_summary()
         mock_runner_instance = MagicMock()

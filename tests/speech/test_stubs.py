@@ -1,6 +1,6 @@
 """Tests for speech ABC and data types."""
 
-from ultron.speech._stubs import Segment, SpeechBackend, TranscriptionResult
+from ev.speech._stubs import Segment, SpeechBackend, TranscriptionResult
 
 
 def test_transcription_result():

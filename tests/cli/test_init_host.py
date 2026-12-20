@@ -1,4 +1,4 @@
-"""Tests for ``ultron init --host`` option."""
+"""Tests for ``ev init --host`` option."""
 
 from __future__ import annotations
 
@@ -7,21 +7,21 @@ from unittest import mock
 
 from click.testing import CliRunner
 
-from ultron.cli import cli
-from ultron.core.config import generate_default_toml, generate_minimal_toml
+from ev.cli import cli
+from ev.core.config import generate_default_toml, generate_minimal_toml
 
 _NO_DL = "--no-download"
 
 
 class TestInitHost:
     def test_init_host_writes_to_config(self, tmp_path: Path) -> None:
-        """ultron init --host writes the host into config.toml."""
+        """ev init --host writes the host into config.toml."""
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
         ):
             result = CliRunner().invoke(
                 cli,
@@ -39,13 +39,13 @@ class TestInitHost:
         assert "http://192.168.1.50:11434" in content
 
     def test_init_host_with_vllm(self, tmp_path: Path) -> None:
-        """ultron init --host applies to the selected engine."""
+        """ev init --host applies to the selected engine."""
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
         ):
             result = CliRunner().invoke(
                 cli,
@@ -56,14 +56,14 @@ class TestInitHost:
         assert "http://10.0.0.5:8000" in content
 
     def test_init_host_probes_and_reports(self, tmp_path: Path) -> None:
-        """ultron init --host shows reachability status."""
+        """ev init --host shows reachability status."""
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
-            mock.patch("ultron.cli.init_cmd.httpx") as mock_httpx,
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.httpx") as mock_httpx,
         ):
             mock_httpx.get.side_effect = Exception("Connection refused")
             result = CliRunner().invoke(
@@ -75,13 +75,13 @@ class TestInitHost:
         assert "unreachable" in output_lower or "warning" in output_lower
 
     def test_init_without_host_still_works(self, tmp_path: Path) -> None:
-        """ultron init without --host still produces valid config."""
+        """ev init without --host still produces valid config."""
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
         ):
             result = CliRunner().invoke(cli, ["init", "--engine", "ollama", _NO_DL])
         assert result.exit_code == 0
@@ -91,7 +91,7 @@ class TestInitHost:
 
 class TestGenerateTomlHost:
     def test_minimal_toml_with_host(self) -> None:
-        from ultron.core.config import HardwareInfo
+        from ev.core.config import HardwareInfo
 
         hw = HardwareInfo()
         toml_str = generate_minimal_toml(
@@ -101,14 +101,14 @@ class TestGenerateTomlHost:
         assert "[engine.ollama]" in toml_str
 
     def test_minimal_toml_without_host_has_comment(self) -> None:
-        from ultron.core.config import HardwareInfo
+        from ev.core.config import HardwareInfo
 
         hw = HardwareInfo()
         toml_str = generate_minimal_toml(hw, engine="ollama")
         assert "# host" in toml_str
 
     def test_default_toml_with_host(self) -> None:
-        from ultron.core.config import HardwareInfo
+        from ev.core.config import HardwareInfo
 
         hw = HardwareInfo()
         toml_str = generate_default_toml(

@@ -1,4 +1,4 @@
-"""Tests for ``ultron ask --agent`` CLI integration."""
+"""Tests for ``ev ask --agent`` CLI integration."""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 from click.testing import CliRunner
 
-from ultron.agents._stubs import AgentContext, AgentResult, ToolUsingAgent
-from ultron.cli import cli
-from ultron.core.types import Role, StepType, ToolCall, ToolResult
-from ultron.tools._stubs import BaseTool, ToolSpec
+from ev.agents._stubs import AgentContext, AgentResult, ToolUsingAgent
+from ev.cli import cli
+from ev.core.types import Role, StepType, ToolCall, ToolResult
+from ev.tools._stubs import BaseTool, ToolSpec
 
-_ask_mod = importlib.import_module("ultron.cli.ask")
+_ask_mod = importlib.import_module("ev.cli.ask")
 
 
 def _mock_engine(content="Hello from engine"):
@@ -34,9 +34,9 @@ def _mock_engine(content="Hello from engine"):
 
 def _register_agents():
     """Re-register agents after registry clear."""
-    from ultron.agents.orchestrator import OrchestratorAgent
-    from ultron.agents.simple import SimpleAgent
-    from ultron.core.registry import AgentRegistry
+    from ev.agents.orchestrator import OrchestratorAgent
+    from ev.agents.simple import SimpleAgent
+    from ev.core.registry import AgentRegistry
 
     for name, cls in [
         ("simple", SimpleAgent),
@@ -48,12 +48,12 @@ def _register_agents():
 
 def _register_tools():
     """Re-register tools after registry clear."""
-    from ultron.core.registry import ToolRegistry
-    from ultron.tools.calculator import CalculatorTool
-    from ultron.tools.file_read import FileReadTool
-    from ultron.tools.llm_tool import LLMTool
-    from ultron.tools.retrieval import RetrievalTool
-    from ultron.tools.think import ThinkTool
+    from ev.core.registry import ToolRegistry
+    from ev.tools.calculator import CalculatorTool
+    from ev.tools.file_read import FileReadTool
+    from ev.tools.llm_tool import LLMTool
+    from ev.tools.retrieval import RetrievalTool
+    from ev.tools.think import ThinkTool
 
     for name, cls in [
         ("calculator", CalculatorTool),
@@ -107,11 +107,11 @@ class _EngineSetup:
 
 @pytest.fixture
 def agent_setup():
-    from ultron.core.config import UltronConfig
-    from ultron.core.registry import AgentRegistry, ToolRegistry
+    from ev.core.config import EvConfig
+    from ev.core.registry import AgentRegistry, ToolRegistry
 
     engine = _mock_engine("unused")
-    config = UltronConfig()
+    config = EvConfig()
     config.intelligence.default_model = "test-model"
     config.agent.max_turns = 3
     config.traces.enabled = False
@@ -153,9 +153,9 @@ def mock_setup():
         patch.object(_ask_mod, "register_builtin_models"),
         patch.object(_ask_mod, "merge_discovered_models"),
     ):
-        from ultron.core.config import UltronConfig
+        from ev.core.config import EvConfig
 
-        config = UltronConfig()
+        config = EvConfig()
         config.traces.enabled = False
         mock_cfg.return_value = config
         mock_ge.return_value = ("mock", engine)
@@ -218,8 +218,8 @@ class TestAskAgentOption:
     def test_no_agent_flag_falls_back_to_config_default_agent(self, runner, mock_setup):
         """When --agent is omitted, ``config.agent.default_agent`` is used.
 
-        The default ``UltronConfig`` sets ``default_agent = "simple"``, so
-        ``ultron ask "..."`` should route through SimpleAgent rather than
+        The default ``EvConfig`` sets ``default_agent = "simple"``, so
+        ``ev ask "..."`` should route through SimpleAgent rather than
         the direct-to-engine path. Without this fallback, persona settings
         (``default_system_prompt`` and SOUL.md/MEMORY.md/USER.md) would be
         silently bypassed.
@@ -239,9 +239,9 @@ class TestAskAgentOption:
     ):
         """When config's ``default_agent`` is blank and --agent is omitted,
         the original direct-to-engine path is preserved."""
-        from ultron.core.config import UltronConfig
+        from ev.core.config import EvConfig
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.traces.enabled = False
         cfg.agent.default_agent = ""
         monkeypatch.setattr(_ask_mod, "load_config", lambda *a, **kw: cfg)
@@ -297,8 +297,8 @@ class TestAskSkillsAndTraces:
         runner,
         tmp_path,
     ):
-        from ultron.core.config import UltronConfig
-        from ultron.traces.store import TraceStore
+        from ev.core.config import EvConfig
+        from ev.traces.store import TraceStore
 
         skill_dir = tmp_path / "skills" / "hermes" / "llm-wiki"
         skill_dir.mkdir(parents=True)
@@ -316,7 +316,7 @@ class TestAskSkillsAndTraces:
             encoding="utf-8",
         )
 
-        config = UltronConfig()
+        config = EvConfig()
         config.intelligence.default_model = "test-model"
         config.agent.context_from_memory = False
         config.security.enabled = False
@@ -399,47 +399,47 @@ class TestAskSkillsAndTraces:
 
 class TestBuildTools:
     def test_build_calculator(self, mock_setup):
-        from ultron.cli.ask import _build_tools
-        from ultron.core.config import UltronConfig
+        from ev.cli.ask import _build_tools
+        from ev.core.config import EvConfig
 
         _register_tools()
-        config = UltronConfig()
+        config = EvConfig()
         tools = _build_tools(["calculator"], config, mock_setup, "test-model")
         assert len(tools) == 1
         assert tools[0].tool_id == "calculator"
 
     def test_build_think(self, mock_setup):
-        from ultron.cli.ask import _build_tools
-        from ultron.core.config import UltronConfig
+        from ev.cli.ask import _build_tools
+        from ev.core.config import EvConfig
 
         _register_tools()
-        config = UltronConfig()
+        config = EvConfig()
         tools = _build_tools(["think"], config, mock_setup, "test-model")
         assert len(tools) == 1
         assert tools[0].tool_id == "think"
 
     def test_build_unknown_tool_skipped(self, mock_setup):
-        from ultron.cli.ask import _build_tools
-        from ultron.core.config import UltronConfig
+        from ev.cli.ask import _build_tools
+        from ev.core.config import EvConfig
 
-        config = UltronConfig()
+        config = EvConfig()
         tools = _build_tools(["nonexistent"], config, mock_setup, "test-model")
         assert len(tools) == 0
 
     def test_build_empty_names(self, mock_setup):
-        from ultron.cli.ask import _build_tools
-        from ultron.core.config import UltronConfig
+        from ev.cli.ask import _build_tools
+        from ev.core.config import EvConfig
 
-        config = UltronConfig()
+        config = EvConfig()
         tools = _build_tools(["", " "], config, mock_setup, "test-model")
         assert len(tools) == 0
 
     def test_build_multiple_tools(self, mock_setup):
-        from ultron.cli.ask import _build_tools
-        from ultron.core.config import UltronConfig
+        from ev.cli.ask import _build_tools
+        from ev.core.config import EvConfig
 
         _register_tools()
-        config = UltronConfig()
+        config = EvConfig()
         tools = _build_tools(["calculator", "think"], config, mock_setup, "test-model")
         assert len(tools) == 2
 
@@ -456,17 +456,17 @@ class TestPersonaFilesReachModel:
         self, runner, monkeypatch, tmp_path
     ):
         """SOUL.md content must appear in the system message sent to the engine."""
-        from ultron.core.config import UltronConfig
+        from ev.core.config import EvConfig
 
         # Write a SOUL.md with a unique sentinel string we can grep for
         soul = tmp_path / "SOUL.md"
-        soul.write_text("PERSONA_SENTINEL_zh_ultron", encoding="utf-8")
+        soul.write_text("PERSONA_SENTINEL_zh_ev", encoding="utf-8")
         memory = tmp_path / "MEMORY.md"
         memory.write_text("MEMORY_SENTINEL", encoding="utf-8")
         user = tmp_path / "USER.md"
         user.write_text("USER_SENTINEL", encoding="utf-8")
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.traces.enabled = False
         cfg.memory_files.soul_path = str(soul)
         cfg.memory_files.memory_path = str(memory)
@@ -503,7 +503,7 @@ class TestPersonaFilesReachModel:
         assert system_messages, f"No SYSTEM message in {messages!r}"
         joined = "\n".join(m.content for m in system_messages)
         assert "BASELINE_TEMPLATE" in joined
-        assert "PERSONA_SENTINEL_zh_ultron" in joined
+        assert "PERSONA_SENTINEL_zh_ev" in joined
         assert "MEMORY_SENTINEL" in joined
         assert "USER_SENTINEL" in joined
 
@@ -511,12 +511,12 @@ class TestPersonaFilesReachModel:
         self, runner, monkeypatch, tmp_path
     ):
         """Orchestrator explicitly accepts and applies persona wiring."""
-        from ultron.core.config import UltronConfig
+        from ev.core.config import EvConfig
 
         soul = tmp_path / "SOUL.md"
         soul.write_text("ORCH_PERSONA_SENTINEL", encoding="utf-8")
 
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.memory_files.soul_path = str(soul)
         cfg.agent.context_from_memory = False
 
@@ -546,11 +546,11 @@ class _StopAfterMcpLoad(Exception):
 
 def test_ask_resolves_mcp_servers_file_against_config_dir(tmp_path, monkeypatch):
     """A file-based ``servers`` value is resolved next to the loaded config."""
-    from ultron.core.config import UltronConfig
-    from ultron.core.events import EventBus
-    from ultron.core.registry import AgentRegistry
+    from ev.core.config import EvConfig
+    from ev.core.events import EventBus
+    from ev.core.registry import AgentRegistry
 
-    ask_module = importlib.import_module("ultron.cli.ask")
+    ask_module = importlib.import_module("ev.cli.ask")
     AgentRegistry.register_value("mcp_config_dir_agent", _ConfirmingAgent)
     seen = {}
 
@@ -558,8 +558,8 @@ def test_ask_resolves_mcp_servers_file_against_config_dir(tmp_path, monkeypatch)
         seen.update(kwargs)
         raise _StopAfterMcpLoad
 
-    monkeypatch.setattr("ultron.mcp.loader.load_mcp_tools_from_config", fake_loader)
-    config = UltronConfig()
+    monkeypatch.setattr("ev.mcp.loader.load_mcp_tools_from_config", fake_loader)
+    config = EvConfig()
     config._config_dir = tmp_path
 
     with pytest.raises(_StopAfterMcpLoad):

@@ -17,13 +17,13 @@ For each platform below, start from a fresh user account / VM snapshot. Run the 
 ### Verification steps
 
 1. **Install completes ≤ 5 min** on typical broadband.
-2. **`ultron` (no args)** drops into a chat session within 2 s.
+2. **`ev` (no args)** drops into a chat session within 2 s.
 3. **First chat turn returns a response** from `qwen3.5:2b` via Ollama.
 4. **Banner shows background work** ("Setting up in background: …") while it's still going.
 5. **Completion notification fires** between turns when the bg work finishes (Rust extension or a model).
-6. **`ultron doctor`** exits 0 once all bg work completes; shows the Background tasks table.
+6. **`ev doctor`** exits 0 once all bg work completes; shows the Background tasks table.
 7. **Re-run `curl … | bash`** on the same machine. It completes ≤ 30 s, says `[ok] step already done` for every step.
-8. **`ultron-uninstall`** removes `~/.openjarvis/` and `~/.local/bin/ultron*`. Verify with `ls`.
+8. **`ev-uninstall`** removes `~/.openjarvis/` and `~/.local/bin/ev*`. Verify with `ls`.
 
 ## Cloud quick-path verification
 
@@ -31,7 +31,7 @@ On any one platform:
 
 ```bash
 export ANTHROPIC_API_KEY=test-fake-key
-ultron init --force
+ev init --force
 ```
 
 Verify init proposes cloud (mentions "anthropic" in the prompt), and the resulting `config.toml` has `[intelligence] provider = "anthropic"`.
@@ -41,7 +41,7 @@ Verify init proposes cloud (mentions "anthropic" in the prompt), and the resulti
 Run at least one failure scenario per release; rotate which one.
 
 - Disconnect network mid-install — verify clear error and re-run completes.
-- Delete `~/.openjarvis/config.toml` — verify bare `ultron` re-runs init.
+- Delete `~/.openjarvis/config.toml` — verify bare `ev` re-runs init.
 - Delete `~/.openjarvis/.venv` — verify re-running curl heals it.
 - `EUID=0 bash install.sh` — verify hard-fail with "don't run as root".
 

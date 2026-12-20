@@ -8,8 +8,8 @@ import pytest
 
 pytest.importorskip("uiautomation")
 
-from ultron.server import desktop_control as d  # noqa: E402
-from ultron.server import ultron_brain as b  # noqa: E402
+from ev.server import desktop_control as d  # noqa: E402
+from ev.server import ev_brain as b  # noqa: E402
 
 
 # -- 1. one cached read ------------------------------------------------------------
@@ -170,7 +170,7 @@ def _call(name, args):
 
 
 HISTORY = [
-    {"role": "system", "content": "You are Ultron."},
+    {"role": "system", "content": "You are EV."},
     {"role": "user", "content": "Click on Reels"},
     {
         "role": "assistant",
@@ -348,7 +348,7 @@ def test_the_users_words_point_at_the_item_they_name(monkeypatch):
 def _point_setup(monkeypatch, reply, items):
     from PIL import Image, ImageGrab
 
-    from ultron.server import vision_mode
+    from ev.server import vision_mode
 
     sent = {}
     monkeypatch.setattr(d, "_snapshot", lambda w, fresh=False, unnamed=False: items)
@@ -392,12 +392,12 @@ def test_pointing_sends_no_picture_of_a_password_and_risky_targets_still_ask(
 
 
 def test_look_tries_the_preferred_model_first(monkeypatch):
-    from ultron.server import vision_mode as v
+    from ev.server import vision_mode as v
 
     tried = []
     monkeypatch.setattr(v, "jpeg_b64", lambda s: s)
     monkeypatch.setattr(
-        "ultron.server.cloud_router._load_keys",
+        "ev.server.cloud_router._load_keys",
         lambda: {"NVIDIA_API_KEY": "k", "OPENROUTER_API_KEY": "k"},
     )
     monkeypatch.setattr(v, "_DOWN", {})
@@ -414,7 +414,7 @@ def test_look_tries_the_preferred_model_first(monkeypatch):
 def test_voice_id_lets_a_short_yes_in_a_long_silent_clip_through(monkeypatch):
     import numpy as np
 
-    from ultron import voice_id
+    from ev import voice_id
 
     monkeypatch.setattr(voice_id, "active", lambda: True)
     monkeypatch.setattr(voice_id, "embed", lambda a: np.zeros(2))
@@ -443,7 +443,7 @@ def test_a_text_box_named_post_is_typed_into_but_a_post_button_waits_for_yes(
     assert "confirm" in d.run("desktop_click", {"name": "Post"}, "")
 
 
-def test_the_active_window_is_never_ultrons_own():
+def test_the_active_window_is_never_evs_own():
     import ctypes
 
     fg = ctypes.windll.user32.GetForegroundWindow()

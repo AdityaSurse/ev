@@ -2,9 +2,9 @@
 
 from unittest.mock import MagicMock
 
-from ultron.evals.core.types import EvalRecord
-from ultron.evals.datasets.paperarena import PaperArenaDataset
-from ultron.evals.scorers.paperarena_judge import PaperArenaScorer
+from ev.evals.core.types import EvalRecord
+from ev.evals.datasets.paperarena import PaperArenaDataset
+from ev.evals.scorers.paperarena_judge import PaperArenaScorer
 
 
 def _mock_backend() -> MagicMock:
@@ -103,18 +103,18 @@ class TestPaperArenaScorer:
 
 class TestPaperArenaCLI:
     def test_in_benchmarks(self) -> None:
-        from ultron.evals.cli import BENCHMARKS
+        from ev.evals.cli import BENCHMARKS
 
         assert "paperarena" in BENCHMARKS
 
     def test_build_dataset(self) -> None:
-        from ultron.evals.cli import _build_dataset
+        from ev.evals.cli import _build_dataset
 
         ds = _build_dataset("paperarena")
         assert ds.dataset_id == "paperarena"
 
     def test_build_scorer(self) -> None:
-        from ultron.evals.cli import _build_scorer
+        from ev.evals.cli import _build_scorer
 
         s = _build_scorer("paperarena", _mock_backend(), "test-model")
         assert s.scorer_id == "paperarena"

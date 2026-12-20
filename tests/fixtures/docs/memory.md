@@ -1,6 +1,6 @@
 # Memory and Retrieval
 
-Ultron stores facts the agent has learned so it can retrieve them later.
+EV stores facts the agent has learned so it can retrieve them later.
 
 ## Backends
 

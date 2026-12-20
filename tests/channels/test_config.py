@@ -5,7 +5,7 @@ from __future__ import annotations
 import textwrap
 from pathlib import Path
 
-from ultron.core.config import ChannelConfig, UltronConfig, load_config
+from ev.core.config import ChannelConfig, EvConfig, load_config
 
 
 class TestChannelConfigDefaults:
@@ -23,14 +23,14 @@ class TestChannelConfigDefaults:
         assert cfg.default_agent == "orchestrator"
 
 
-class TestChannelConfigInUltronConfig:
-    def test_channel_config_in_ultron_config(self) -> None:
-        cfg = UltronConfig()
+class TestChannelConfigInEvConfig:
+    def test_channel_config_in_ev_config(self) -> None:
+        cfg = EvConfig()
         assert hasattr(cfg, "channel")
         assert isinstance(cfg.channel, ChannelConfig)
 
-    def test_ultron_config_channel_defaults(self) -> None:
-        cfg = UltronConfig()
+    def test_ev_config_channel_defaults(self) -> None:
+        cfg = EvConfig()
         assert cfg.channel.enabled is False
         assert cfg.channel.default_channel == ""
 

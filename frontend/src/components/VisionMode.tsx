@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject, type P
 import { createPortal } from 'react-dom';
 
 // Vision mode: the webcam fills the HUD like a camera viewfinder. Asking a question
-// sends that moment's frame (never a video, never saved). While Ultron drives the PC
+// sends that moment's frame (never a video, never saved). While EV drives the PC
 // the camera floats in a small always-on-top window (Document Picture-in-Picture,
 // like Teams), or inside the HUD where that API is missing.
 //
 // On the video, only what helps: Lens-style brackets around the object you hold up,
 // your fingertips, and a hold-to-confirm ring for the two gestures. Hand tracking and
-// object detection run in a sandboxed frame (MediaPipe), never with Ultron's API.
+// object detection run in a sandboxed frame (MediaPipe), never with EV's API.
 
 type Pt = [number, number];
 type Hand = { pts: Pt[]; gesture: string; score: number };
@@ -48,7 +48,7 @@ export function VisionMode({
   onGesture: (g: VisionGesture) => void;
   onFloat: (f: Float) => void;
   miniRef: MutableRefObject<(() => void) | null>;
-  /** Ultron is thinking or speaking: the open palm stops it. */
+  /** EV is thinking or speaking: the open palm stops it. */
   busy: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -130,7 +130,7 @@ export function VisionMode({
         const st = w.document.createElement('style');
         st.textContent = PIP_CSS;
         w.document.head.append(st);
-        w.document.title = 'Ultron vision';
+        w.document.title = 'EV vision';
         w.addEventListener('pagehide', () => {
           setPip(null);
           setFloat('none');
@@ -390,7 +390,7 @@ export function VisionMode({
         </div>
         <div className="jv-vis-bar">
           {float === 'none' ? (
-            <button onClick={() => void mini()} title="Float the camera over other apps while Ultron works">
+            <button onClick={() => void mini()} title="Float the camera over other apps while EV works">
               ⧉ Mini
             </button>
           ) : (
@@ -417,7 +417,7 @@ export function VisionMode({
           <div className="pip">
             <video ref={attach} autoPlay muted playsInline />
             <div className="pip-badge">
-              <span /> ULTRON · VISION
+              <span /> EV · VISION
             </div>
             <div className="pip-bar">
               <button onClick={full}>⤢ Back</button>

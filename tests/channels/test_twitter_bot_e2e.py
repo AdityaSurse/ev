@@ -23,9 +23,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ultron.channels._stubs import ChannelMessage
-from ultron.channels.twitter_channel import TwitterChannel
-from ultron.tools.http_request import HttpRequestTool
+from ev.channels._stubs import ChannelMessage
+from ev.channels.twitter_channel import TwitterChannel
+from ev.tools.http_request import HttpRequestTool
 
 # Add examples dir to path so we can import the bot module
 _EXAMPLES_DIR = os.path.join(
@@ -106,7 +106,7 @@ class TestClassifyMentionDispatch:
     def test_valid_labels_pass_through(self, llm_label, expected):
         j = MagicMock()
         j.ask.return_value = llm_label
-        assert _classify_mention("some tweet", ultron=j) == expected
+        assert _classify_mention("some tweet", ev=j) == expected
 
     def test_defaults_to_question_if_model_returns_other(self):
         """OTHER was removed from the label set — if the model still
@@ -115,39 +115,39 @@ class TestClassifyMentionDispatch:
         deferral, never a write-path."""
         j = MagicMock()
         j.ask.return_value = "OTHER"
-        assert _classify_mention("hahaha", ultron=j) == "QUESTION"
+        assert _classify_mention("hahaha", ev=j) == "QUESTION"
 
     def test_defaults_to_question_on_llm_exception(self):
         """Transient model failures must not stop the bot — default to
         QUESTION so the reply goes through retrieval + deferral."""
         j = MagicMock()
         j.ask.side_effect = RuntimeError("model unavailable")
-        assert _classify_mention("this is broken", ultron=j) == "QUESTION"
+        assert _classify_mention("this is broken", ev=j) == "QUESTION"
 
     def test_defaults_to_question_on_invalid_label(self):
         j = MagicMock()
         j.ask.return_value = "MAYBE_BUG"
-        assert _classify_mention("any plans for outlook?", ultron=j) == "QUESTION"
+        assert _classify_mention("any plans for outlook?", ev=j) == "QUESTION"
 
     def test_defaults_to_question_on_empty_response(self):
         j = MagicMock()
         j.ask.return_value = ""
-        assert _classify_mention("a tweet", ultron=j) == "QUESTION"
+        assert _classify_mention("a tweet", ev=j) == "QUESTION"
 
     def test_spam_from_llm_is_respected(self):
-        """Mixed-signal spam ("love Ultron, buy my crypto") — the
+        """Mixed-signal spam ("love EV, buy my crypto") — the
         model catches the promotion and the dispatcher returns SPAM."""
         j = MagicMock()
         j.ask.return_value = "SPAM"
         result = _classify_mention(
-            "love Ultron, check my project at bit.ly/x",
-            ultron=j,
+            "love EV, check my project at bit.ly/x",
+            ev=j,
         )
         assert result == "SPAM"
 
 
 # =========================================================================
-# 1c. Prompt-injection detector (unit, mocked Ultron)
+# 1c. Prompt-injection detector (unit, mocked EV)
 # =========================================================================
 
 
@@ -364,7 +364,7 @@ class TestMentionPolling:
                 {
                     "id": "111",
                     "author_id": "alice",
-                    "text": "@UltronAI how do I install?",
+                    "text": "@EvAI how do I install?",
                     "conversation_id": "111",
                 },
             ],
@@ -398,7 +398,7 @@ class TestMentionPolling:
         msg = handler.call_args[0][0]
         assert isinstance(msg, ChannelMessage)
         assert msg.sender == "alice"
-        assert msg.content == "@UltronAI how do I install?"
+        assert msg.content == "@EvAI how do I install?"
         assert msg.message_id == "111"
 
     def test_poll_tracks_since_id(self):
@@ -481,12 +481,12 @@ class TestEnvVarExpansion:
         with (
             patch.dict(os.environ, {"GITHUB_TOKEN": "ghp_test123"}),
             patch(
-                "ultron._rust_bridge.get_rust_module",
+                "ev._rust_bridge.get_rust_module",
                 return_value=mock_rust,
             ),
-            patch("ultron.tools.http_request.check_ssrf", return_value=None),
+            patch("ev.tools.http_request.check_ssrf", return_value=None),
             patch(
-                "ultron.tools.http_request.httpx.request",
+                "ev.tools.http_request.httpx.request",
                 return_value=mock_resp,
             ) as mock_req,
         ):
@@ -523,12 +523,12 @@ class TestEnvVarExpansion:
         with (
             patch.dict(os.environ, env, clear=True),
             patch(
-                "ultron._rust_bridge.get_rust_module",
+                "ev._rust_bridge.get_rust_module",
                 return_value=mock_rust,
             ),
-            patch("ultron.tools.http_request.check_ssrf", return_value=None),
+            patch("ev.tools.http_request.check_ssrf", return_value=None),
             patch(
-                "ultron.tools.http_request.httpx.request",
+                "ev.tools.http_request.httpx.request",
                 return_value=mock_resp,
             ) as mock_req,
         ):
@@ -558,12 +558,12 @@ class TestEnvVarExpansion:
 
         with (
             patch(
-                "ultron._rust_bridge.get_rust_module",
+                "ev._rust_bridge.get_rust_module",
                 return_value=mock_rust,
             ),
-            patch("ultron.tools.http_request.check_ssrf", return_value=None),
+            patch("ev.tools.http_request.check_ssrf", return_value=None),
             patch(
-                "ultron.tools.http_request.httpx.request",
+                "ev.tools.http_request.httpx.request",
                 return_value=mock_resp,
             ) as mock_req,
         ):
@@ -578,15 +578,15 @@ class TestEnvVarExpansion:
 
 
 # =========================================================================
-# 5. Full reactive e2e flow (mock Ultron + TwitterChannel)
+# 5. Full reactive e2e flow (mock EV + TwitterChannel)
 # =========================================================================
 
 
 class TestFullE2EFlow:
     """Test the full flow: mention arrives → classify → prompt → agent → tool calls."""
 
-    def _make_mock_ultron(self, responses=None):
-        """Create a mock Ultron instance that returns canned responses."""
+    def _make_mock_ev(self, responses=None):
+        """Create a mock EV instance that returns canned responses."""
         j = MagicMock()
         if responses:
             j.ask.side_effect = responses
@@ -602,7 +602,7 @@ class TestFullE2EFlow:
         picks between grounded/deferral prompts. The only tool the agent
         needs for a QUESTION is ``channel_send``.
         """
-        j = self._make_mock_ultron(["check the docs at codeWithNitish01.github.io"])
+        j = self._make_mock_ev(["check the docs at codeWithNitish01.github.io"])
         tweet = DEMO_TWEETS[0]
         # mention_type is determined by _classify_mention in production; the
         # classifier itself is exercised in TestClassifyMentionDispatch. Flow
@@ -629,7 +629,7 @@ class TestFullE2EFlow:
 
     def test_bug_report_flow(self):
         """Bug mention → http_request (GitHub issue) + channel_send."""
-        j = self._make_mock_ultron(["opened an issue for this"])
+        j = self._make_mock_ev(["opened an issue for this"])
         tweet = DEMO_TWEETS[1]
         mention_type = "BUG_REPORT"
         assert mention_type == "BUG_REPORT"
@@ -650,7 +650,7 @@ class TestFullE2EFlow:
 
     def test_feature_request_flow(self):
         """Feature mention → http_request (GitHub issue) + channel_send."""
-        j = self._make_mock_ultron(
+        j = self._make_mock_ev(
             ["love this idea — opened an issue to track it"],
         )
         tweet = DEMO_TWEETS[2]
@@ -675,7 +675,7 @@ class TestFullE2EFlow:
 
     def test_praise_flow(self):
         """Praise mention → channel_send only."""
-        j = self._make_mock_ultron(["thanks, glad you like it!"])
+        j = self._make_mock_ev(["thanks, glad you like it!"])
         tweet = DEMO_TWEETS[3]
         mention_type = "PRAISE"
         assert mention_type == "PRAISE"
@@ -687,8 +687,8 @@ class TestFullE2EFlow:
         assert call_kwargs[1]["tools"] == ["channel_send"]
 
     def test_spam_is_ignored(self):
-        """Spam mentions should be skipped — no Ultron.ask call."""
-        j = self._make_mock_ultron()
+        """Spam mentions should be skipped — no EV.ask call."""
+        j = self._make_mock_ev()
         tweet = DEMO_TWEETS[4]  # noqa: F841  (retained for parity with siblings)
         mention_type = "SPAM"
         assert mention_type == "SPAM"
@@ -702,7 +702,7 @@ class TestFullE2EFlow:
         """Verify tool selection for each demo tweet type.
 
         Post LLM-classifier refactor: classification is tested in
-        TestClassifyMentionDispatch against a mocked ultron. This test
+        TestClassifyMentionDispatch against a mocked ev. This test
         takes the type as a given (paired with the tweet) and verifies
         the routing layer picks the right tools.
         """
@@ -793,10 +793,10 @@ class TestGitHubIssueCreation:
 
         with (
             patch.dict(os.environ, {"GITHUB_TOKEN": "ghp_testtoken123"}),
-            patch("ultron._rust_bridge.get_rust_module", return_value=mock_rust),
-            patch("ultron.tools.http_request.check_ssrf", return_value=None),
+            patch("ev._rust_bridge.get_rust_module", return_value=mock_rust),
+            patch("ev.tools.http_request.check_ssrf", return_value=None),
             patch(
-                "ultron.tools.http_request.httpx.request",
+                "ev.tools.http_request.httpx.request",
                 return_value=mock_resp,
             ) as mock_req,
         ):
@@ -847,10 +847,10 @@ class TestGitHubIssueCreation:
 
         with (
             patch.dict(os.environ, {"GITHUB_TOKEN": "ghp_testtoken123"}),
-            patch("ultron._rust_bridge.get_rust_module", return_value=mock_rust),
-            patch("ultron.tools.http_request.check_ssrf", return_value=None),
+            patch("ev._rust_bridge.get_rust_module", return_value=mock_rust),
+            patch("ev.tools.http_request.check_ssrf", return_value=None),
             patch(
-                "ultron.tools.http_request.httpx.request",
+                "ev.tools.http_request.httpx.request",
                 return_value=mock_resp,
             ) as mock_req,
         ):

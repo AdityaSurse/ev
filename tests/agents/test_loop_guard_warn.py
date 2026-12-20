@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from ultron.agents.loop_guard import LoopGuard, LoopGuardConfig
+from ev.agents.loop_guard import LoopGuard, LoopGuardConfig
 
 
 def test_warn_before_block_first_cycle_warns():

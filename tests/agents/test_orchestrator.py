@@ -8,11 +8,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ultron.agents._stubs import AgentContext
-from ultron.agents.orchestrator import OrchestratorAgent
-from ultron.core.events import EventBus, EventType
-from ultron.core.types import Conversation, Message, Role, ToolResult
-from ultron.tools._stubs import BaseTool, ToolSpec
+from ev.agents._stubs import AgentContext
+from ev.agents.orchestrator import OrchestratorAgent
+from ev.core.events import EventBus, EventType
+from ev.core.types import Conversation, Message, Role, ToolResult
+from ev.tools._stubs import BaseTool, ToolSpec
 
 # ---------------------------------------------------------------------------
 # Helpers

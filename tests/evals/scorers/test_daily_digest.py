@@ -1,7 +1,7 @@
 """Tests for the daily_digest scorer."""
 
-from ultron.evals.core.types import EvalRecord
-from ultron.evals.scorers.daily_digest import DailyDigestScorer
+from ev.evals.core.types import EvalRecord
+from ev.evals.scorers.daily_digest import DailyDigestScorer
 
 
 def _make_record(must_mention, priority_order=None):

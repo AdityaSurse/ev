@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from ultron.core.registry import RouterPolicyRegistry
-from ultron.learning.routing.heuristic_policy import ensure_registered
-from ultron.learning.routing.router import HeuristicRouter
+from ev.core.registry import RouterPolicyRegistry
+from ev.learning.routing.heuristic_policy import ensure_registered
+from ev.learning.routing.router import HeuristicRouter
 
 
 class TestHeuristicPolicy:

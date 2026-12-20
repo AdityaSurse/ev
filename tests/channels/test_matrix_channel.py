@@ -8,10 +8,10 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from tests.channels.channel_test_helpers import make_common_channel_tests
-from ultron.channels._stubs import ChannelStatus
-from ultron.channels.matrix_channel import MatrixChannel
-from ultron.core.events import EventBus, EventType
-from ultron.core.registry import ChannelRegistry
+from ev.channels._stubs import ChannelStatus
+from ev.channels.matrix_channel import MatrixChannel
+from ev.core.events import EventBus, EventType
+from ev.core.registry import ChannelRegistry
 
 
 @pytest.fixture(autouse=True)

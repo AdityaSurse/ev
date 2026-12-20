@@ -2,7 +2,7 @@ import base64
 
 import pytest
 
-from ultron.server import ultron_brain, vision_mode
+from ev.server import ev_brain, vision_mode
 
 JPEG = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0fake").decode()
 
@@ -29,11 +29,11 @@ def test_reply_stream_looks_first_then_brain_sees_the_view(monkeypatch):
         seen["last"] = messages[-1]["content"]
         yield "It is an apple."
 
-    monkeypatch.setattr(ultron_brain, "reply_events", fake_events)
+    monkeypatch.setattr(ev_brain, "reply_events", fake_events)
     app = FastAPI()
-    app.include_router(ultron_brain.ultron_router)
+    app.include_router(ev_brain.ev_router)
     r = TestClient(app, base_url="http://127.0.0.1").post(
-        "/v1/ultron/reply/stream",
+        "/v1/ev/reply/stream",
         json={
             "messages": [{"role": "user", "content": "what is this?"}],
             "image": JPEG,
@@ -45,18 +45,18 @@ def test_reply_stream_looks_first_then_brain_sees_the_view(monkeypatch):
 
 def test_voice_commands_switch_vision_mode():
     assert (
-        ultron_brain._instant("v", "vision mode")
+        ev_brain._instant("v", "vision mode")
         == "Vision mode on. Show me anything and ask."
     )
-    assert ultron_brain._VISION["on"] is True
-    assert ultron_brain._instant("v", "exit vision mode") == "Vision mode off."
-    assert ultron_brain._VISION["on"] is False
-    assert ultron_brain._instant("v", "what is vision mode good for") is None
+    assert ev_brain._VISION["on"] is True
+    assert ev_brain._instant("v", "exit vision mode") == "Vision mode off."
+    assert ev_brain._VISION["on"] is False
+    assert ev_brain._instant("v", "what is vision mode good for") is None
 
 
 def test_pc_commands_skip_the_camera():
     for said in (
-        "Click on Open Ultron",
+        "Click on EV",
         "can you open GitHub com",
         "search flights to Goa",
     ):
@@ -74,13 +74,13 @@ def test_hud_reports_the_floating_window():
     from fastapi.testclient import TestClient
 
     app = FastAPI()
-    app.include_router(ultron_brain.ultron_router)
+    app.include_router(ev_brain.ev_router)
     c = TestClient(app, base_url="http://127.0.0.1")
-    assert c.post("/v1/ultron/vision?on=true&mini=true").json() == {
+    assert c.post("/v1/ev/vision?on=true&mini=true").json() == {
         "on": True,
         "mini": True,
     }
-    assert c.post("/v1/ultron/vision?on=false&mini=true").json() == {
+    assert c.post("/v1/ev/vision?on=false&mini=true").json() == {
         "on": False,
         "mini": False,
     }
@@ -89,7 +89,7 @@ def test_hud_reports_the_floating_window():
 def test_a_failed_vision_model_is_skipped_for_a_while(monkeypatch):
     import httpx
 
-    from ultron.server import cloud_router
+    from ev.server import cloud_router
 
     tried = []
 

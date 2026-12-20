@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# ── Ultron: launch Claude via the cloud engine ────────────────────
+# ── EV: launch Claude via the cloud engine ────────────────────
 # Claude is a proprietary Anthropic model with no public weights, so it
-# cannot be served by Ollama. This script routes through Ultron's
+# cannot be served by Ollama. This script routes through EV's
 # ``cloud`` engine, which speaks the Anthropic API directly.
 #
 # Usage:
@@ -30,10 +30,10 @@ if [[ -z "${ANTHROPIC_API_KEY:-}" ]]; then
     exit 2
 fi
 
-if ! command -v ultron >/dev/null 2>&1; then
-    echo "error: 'ultron' CLI not found on PATH" >&2
+if ! command -v ev >/dev/null 2>&1; then
+    echo "error: 'ev' CLI not found on PATH" >&2
     echo "  install with: pip install -e '.[inference-cloud]'" >&2
     exit 3
 fi
 
-exec ultron chat --engine cloud --model "$MODEL" "$@"
+exec ev chat --engine cloud --model "$MODEL" "$@"

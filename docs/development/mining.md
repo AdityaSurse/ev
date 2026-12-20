@@ -1,12 +1,12 @@
 # Adding a Mining Provider
 
-The `ultron.mining` subsystem follows the same registry pattern as engines,
+The `ev.mining` subsystem follows the same registry pattern as engines,
 agents, tools, memory, and channels. New mining paths should be provider
 modules, not special cases in the CLI or engine layer.
 
 ## Provider Contract
 
-Every provider implements `ultron.mining.MiningProvider`:
+Every provider implements `ev.mining.MiningProvider`:
 
 - `detect(hw, engine_id, model)` is pure capability detection. It must not
   start subprocesses, hit the network, or mutate state.
@@ -21,7 +21,7 @@ Register providers through `MinerRegistry` and expose idempotent
 `ensure_registered()`:
 
 ```python
-from ultron.core.registry import MinerRegistry
+from ev.core.registry import MinerRegistry
 
 
 def ensure_registered() -> None:
@@ -65,7 +65,7 @@ The Apple Silicon effort should add its own provider module and reuse:
 - `MiningConfig`
 - `MiningStats`
 - `Sidecar`
-- `ultron mine doctor` capability iteration
+- `ev mine doctor` capability iteration
 
 That work should not need to rewrite the NVIDIA provider, CLI group, telemetry
 collector, or engine sidecar handoff.

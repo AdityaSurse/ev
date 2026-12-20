@@ -31,7 +31,7 @@ remaining risk.
 The runtime-related exceptions currently cover the Linux GTK3 GLib iterator
 issue, Setuptools build/legacy-installer paths constrained by upstream GPU
 packaging, DiskCache, and orjson, which has no fixed release and is locked
-only through the optional DSPy and OpenHands extras. The Ultron DSPy optimizer
+only through the optional DSPy and OpenHands extras. The EV DSPy optimizer
 disables disk caching before use; its waiver is invalid if another package
 starts using DiskCache or the validated DSPy version changes. Four other entries are upstream
 maintenance-only notices. None is a blanket exception for future advisories.

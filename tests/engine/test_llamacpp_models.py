@@ -8,10 +8,10 @@ import httpx
 import pytest
 import respx
 
-from ultron.core.registry import EngineRegistry
-from ultron.core.types import Message, Role
-from ultron.engine._base import EngineConnectionError
-from ultron.engine.openai_compat_engines import LlamaCppEngine
+from ev.core.registry import EngineRegistry
+from ev.core.types import Message, Role
+from ev.engine._base import EngineConnectionError
+from ev.engine.openai_compat_engines import LlamaCppEngine
 
 LLAMACPP_HOST = "http://testhost:8080"
 # Only models with llamacpp in supported_engines

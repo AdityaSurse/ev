@@ -5,9 +5,9 @@ from unittest.mock import MagicMock, Mock
 
 import pytest
 
-from ultron.agents.native_openhands import NativeOpenHandsAgent
-from ultron.core.types import ToolResult
-from ultron.tools._stubs import BaseTool, ToolSpec
+from ev.agents.native_openhands import NativeOpenHandsAgent
+from ev.core.types import ToolResult
+from ev.tools._stubs import BaseTool, ToolSpec
 
 
 @pytest.fixture

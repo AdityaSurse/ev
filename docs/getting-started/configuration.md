@@ -1,11 +1,11 @@
 ---
 title: Configuration
-description: Complete reference for Ultron configuration
+description: Complete reference for EV configuration
 ---
 
 # Configuration
 
-Ultron uses a TOML configuration file to control engine selection, model identity, memory backends, agent behavior, and more. This page is the complete reference for every configuration option, organized by primitive.
+EV uses a TOML configuration file to control engine selection, model identity, memory backends, agent behavior, and more. This page is the complete reference for every configuration option, organized by primitive.
 
 ## Config File Location
 
@@ -15,11 +15,11 @@ The configuration file lives at:
 ~/.openjarvis/config.toml
 ```
 
-Ultron creates the `~/.openjarvis/` directory and populates it with a default config when you run `ultron init`.
+EV creates the `~/.openjarvis/` directory and populates it with a default config when you run `ev init`.
 
-## Relocating the Ultron directory
+## Relocating the EV directory
 
-Ultron keeps **all** of its state — config, databases, caches, logs,
+EV keeps **all** of its state — config, databases, caches, logs,
 credentials, skills, recipes, connectors — under a **single root** so it never
 clutters your home directory beyond one folder. By default that root is
 `~/.openjarvis`, but you can move it.
@@ -35,7 +35,7 @@ The root is resolved in priority order:
 
 ```bash
 # Relocate the whole install + runtime tree at install time:
-OPENJARVIS_HOME=~/apps/openjarvis curl -fsSL https://codeWithNitish01.github.io/OpenUltron/install.sh | bash
+OPENJARVIS_HOME=~/apps/openjarvis curl -fsSL https://codeWithNitish01.github.io/EV/install.sh | bash
 
 # Or for a single run / your shell profile:
 export OPENJARVIS_HOME=~/apps/openjarvis
@@ -44,13 +44,13 @@ export OPENJARVIS_HOME=~/apps/openjarvis
 Confirm where your data lives with:
 
 ```bash
-ultron config path
+ev config path
 ```
 
 !!! note "Migration"
     Because the default is unchanged, **no data migration is required** for
     existing installs. If you set `OPENJARVIS_HOME` (or `XDG_DATA_HOME`) on a
-    machine that already has data in `~/.openjarvis`, Ultron will look in
+    machine that already has data in `~/.openjarvis`, EV will look in
     the new location and not see your old data — move it yourself if you want
     to keep it: `mv ~/.openjarvis "$OPENJARVIS_HOME"`.
 
@@ -62,7 +62,7 @@ independently of the root, if you need to override just the config file path.
 ### First-Time Setup
 
 ```bash
-ultron init
+ev init
 ```
 
 This command:
@@ -76,7 +76,7 @@ This command:
 To overwrite an existing config:
 
 ```bash
-ultron init --force
+ev init --force
 ```
 
 !!! warning
@@ -142,7 +142,7 @@ host = "http://localhost:30000"
 | `binary_path` | string | `""` | Path to the llama.cpp binary, if not on `$PATH`. |
 
 !!! tip "Engine fallback"
-    If the configured default engine is unreachable, Ultron automatically probes all registered engines and falls back to any healthy one.
+    If the configured default engine is unreachable, EV automatically probes all registered engines and falls back to any healthy one.
 
 !!! note "Backward compatibility"
     The old flat field names (`ollama_host`, `vllm_host`, `llamacpp_host`, `llamacpp_path`, `sglang_host`) are still accepted as backward-compatible properties. New configurations should use the nested sub-section format.
@@ -193,7 +193,7 @@ max_tokens = 1024
 | `repetition_penalty` | float | `1.0` | Penalize repeated tokens. Values > 1 reduce repetition. |
 | `stop_sequences` | string | `""` | Comma-separated stop strings. Generation halts when any stop string is produced. |
 
-When both `default_model` and `fallback_model` are empty, Ultron uses the configured router policy (see `[learning]`) to select a model from those available on the active engine.
+When both `default_model` and `fallback_model` are empty, EV uses the configured router policy (see `[learning]`) to select a model from those available on the active engine.
 
 ### Engine Selection Priority
 
@@ -360,7 +360,7 @@ policy = "heuristic"
 You can also override the router policy per-query via the CLI:
 
 ```bash
-ultron ask --router heuristic "Hello"
+ev ask --router heuristic "Hello"
 ```
 
 !!! note "Backward compatibility"
@@ -457,7 +457,7 @@ environment variable is present.
 
 ### `[server]` — API Server
 
-Controls the OpenAI-compatible API server started by `ultron serve`.
+Controls the OpenAI-compatible API server started by `ev serve`.
 
 ```toml
 [server]
@@ -479,14 +479,14 @@ workers = 1
 CLI options override config values:
 
 ```bash
-ultron serve --host 127.0.0.1 --port 9000 --model qwen3:8b --agent simple
+ev serve --host 127.0.0.1 --port 9000 --model qwen3:8b --agent simple
 ```
 
 ---
 
 ### `[analytics]` — Optional External Usage Analytics
 
-External analytics default to off. Interactive Bash installation and `ultron
+External analytics default to off. Interactive Bash installation and `ev
 init` ask whether to share: **Press Enter or Y to consent, or N to decline**.
 Unattended runs do not consent automatically; `--analytics` explicitly enables
 sharing and `--no-analytics` declines it.
@@ -496,7 +496,7 @@ sharing and `--no-analytics` declines it.
 enabled = false
 ```
 
-Use `ultron config set analytics.enabled true` to enable sharing or `false` to
+Use `ev config set analytics.enabled true` to enable sharing or `false` to
 disable it, then restart the server and reload the frontend. This setting is
 independent of local telemetry and leaderboard participation. See
 [Telemetry](../telemetry.md) for the event catalog and sharing details.
@@ -681,7 +681,7 @@ enforce_tool_confirmation = true
 
 ## Hardware Auto-Detection
 
-When you run `ultron init`, Ultron probes your system to detect available hardware. The detection runs in this order:
+When you run `ev init`, EV probes your system to detect available hardware. The detection runs in this order:
 
 ### GPU Detection
 
@@ -767,7 +767,7 @@ graph TD
 Start an MLX server with the same model ID used in the configuration:
 
 ```bash
-ultron host mlx-community/Qwen2.5-7B-4bit --backend mlx --port 8080
+ev host mlx-community/Qwen2.5-7B-4bit --backend mlx --port 8080
 ```
 
 ```toml
@@ -1102,22 +1102,22 @@ The `default_tools` name still works via a backward-compatible property.
 
 ## Programmatic Configuration
 
-You can configure Ultron entirely from Python without a TOML file:
+You can configure EV entirely from Python without a TOML file:
 
 ```python
-from ultron import Ultron
-from ultron.core.config import (
+from ev import EV
+from ev.core.config import (
     AgentConfig,
     EngineConfig,
     IntelligenceConfig,
-    UltronConfig,
+    EvConfig,
     LearningConfig,
     OllamaEngineConfig,
     StorageConfig,
     ToolsConfig,
 )
 
-config = UltronConfig(
+config = EvConfig(
     engine=EngineConfig(
         default="ollama",
         ollama=OllamaEngineConfig(host="http://my-server:11434"),
@@ -1140,7 +1140,7 @@ config = UltronConfig(
     ),
 )
 
-j = Ultron(config=config)
+j = EV(config=config)
 response = j.ask("Hello")
 j.close()
 ```
@@ -1148,14 +1148,14 @@ j.close()
 Or load from a custom path:
 
 ```python
-j = Ultron(config_path="/path/to/my-config.toml")
+j = EV(config_path="/path/to/my-config.toml")
 ```
 
 ---
 
 ## Environment Variables
 
-Ultron respects the following environment variables:
+EV respects the following environment variables:
 
 | Variable | Description |
 |----------|-------------|

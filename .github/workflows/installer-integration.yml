@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - 'scripts/install/**'
-      - 'src/ultron/cli/**'
+      - 'src/ev/cli/**'
       - 'tests/install/**'
       - '.github/workflows/installer-integration.yml'
   schedule:
@@ -62,21 +62,21 @@ jobs:
             test -d ~/.openjarvis/.venv
             test -f ~/.openjarvis/config.toml
             test -f ~/.openjarvis/.state/install-state.json
-            test -L ~/.local/bin/ultron
+            test -L ~/.local/bin/ev
           '
 
-      - name: Verify ultron --version
-        run: su testuser -c '~/.local/bin/ultron --version'
+      - name: Verify ev --version
+        run: su testuser -c '~/.local/bin/ev --version'
 
-      - name: Verify ultron doctor exits 0
-        run: su testuser -c '~/.local/bin/ultron doctor'
+      - name: Verify ev doctor exits 0
+        run: su testuser -c '~/.local/bin/ev doctor'
 
       - name: Verify uninstall is clean
         run: |
           su testuser -c '
-            ~/.local/bin/ultron-uninstall --yes
+            ~/.local/bin/ev-uninstall --yes
             test ! -d ~/.openjarvis
-            test ! -L ~/.local/bin/ultron
+            test ! -L ~/.local/bin/ev
           '
 
   macos:
@@ -105,16 +105,16 @@ jobs:
           test -d ~/.openjarvis/src
           test -d ~/.openjarvis/.venv
           test -f ~/.openjarvis/config.toml
-          test -L ~/.local/bin/ultron
+          test -L ~/.local/bin/ev
 
-      - name: Verify ultron --version
-        run: ~/.local/bin/ultron --version
+      - name: Verify ev --version
+        run: ~/.local/bin/ev --version
 
-      - name: Verify ultron doctor exits 0
-        run: ~/.local/bin/ultron doctor
+      - name: Verify ev doctor exits 0
+        run: ~/.local/bin/ev doctor
 
       - name: Verify uninstall is clean
         run: |
-          ~/.local/bin/ultron-uninstall --yes
+          ~/.local/bin/ev-uninstall --yes
           test ! -d ~/.openjarvis
-          test ! -L ~/.local/bin/ultron
+          test ! -L ~/.local/bin/ev

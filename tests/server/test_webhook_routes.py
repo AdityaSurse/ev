@@ -14,7 +14,7 @@ pytest.importorskip("fastapi", reason="openjarvis[server] not installed")
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from ultron.server.webhook_routes import create_webhook_router
+from ev.server.webhook_routes import create_webhook_router
 
 
 @pytest.fixture
@@ -41,14 +41,14 @@ class TestTwilioWebhook:
 
     def test_valid_twilio_webhook(self, twilio_client, mock_bridge):
         with patch(
-            "ultron.server.webhook_routes._validate_twilio_signature",
+            "ev.server.webhook_routes._validate_twilio_signature",
             return_value=True,
         ):
             resp = twilio_client.post(
                 "/webhooks/twilio",
                 data={
                     "From": "+15551234567",
-                    "Body": "hello ultron",
+                    "Body": "hello ev",
                     "MessageSid": "SM123",
                 },
             )
@@ -57,7 +57,7 @@ class TestTwilioWebhook:
 
     def test_invalid_signature_rejected(self, twilio_client):
         with patch(
-            "ultron.server.webhook_routes._validate_twilio_signature",
+            "ev.server.webhook_routes._validate_twilio_signature",
             return_value=False,
         ):
             resp = twilio_client.post(

@@ -1,6 +1,6 @@
 # Inference Engine Primitive
 
-The Engine primitive provides the **inference runtime** -- the layer that connects Ultron to language model servers. All backends implement a uniform interface, making it straightforward to swap between local and cloud inference without changing application code.
+The Engine primitive provides the **inference runtime** -- the layer that connects EV to language model servers. All backends implement a uniform interface, making it straightforward to swap between local and cloud inference without changing application code.
 
 ---
 
@@ -237,8 +237,8 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 `>=0.2.1` is the floor: that release added `SystemLanguageModel.token_count` and `.context_size`, which both backends use for token accounting.
 
 ```bash
-ultron ask --engine afm --model afm-3-core "..."   # in-process
-ultron host afm-3 --backend apple_fm               # launch the shim
+ev ask --engine afm --model afm-3-core "..."   # in-process
+ev host afm-3 --backend apple_fm               # launch the shim
 ```
 
 - **Model labels:** `afm-3`, `afm-3-core`, `afm-3-core-advanced`
@@ -267,7 +267,7 @@ The LiteLLM backend connects to a LiteLLM proxy server, which provides a unified
 
 ## Hardware Auto-Detection
 
-Ultron automatically detects system hardware to recommend the best engine. Detection runs at config load time via `detect_hardware()`:
+EV automatically detects system hardware to recommend the best engine. Detection runs at config load time via `detect_hardware()`:
 
 | Detection | Method | Information Extracted |
 |-----------|--------|---------------------|
@@ -315,8 +315,8 @@ Returns a `(key, engine_instance)` tuple for the requested engine, or `None` if 
 Probes all registered engines for health and returns a sorted list of healthy `(key, engine)` pairs. The config default engine is sorted first.
 
 ```python
-from ultron.engine import discover_engines
-from ultron.core.config import load_config
+from ev.engine import discover_engines
+from ev.core.config import load_config
 
 config = load_config()
 healthy = discover_engines(config)
@@ -328,7 +328,7 @@ healthy = discover_engines(config)
 Calls `list_models()` on each engine and returns a dictionary mapping engine keys to model ID lists:
 
 ```python
-from ultron.engine import discover_engines, discover_models
+from ev.engine import discover_engines, discover_models
 
 engines = discover_engines(config)
 models = discover_models(engines)
@@ -410,8 +410,8 @@ The `EngineConfig` dataclass and its per-engine sub-dataclasses map these settin
 Converts a sequence of `Message` objects to OpenAI-format dictionaries, handling tool calls and tool call IDs:
 
 ```python
-from ultron.engine._base import messages_to_dicts
-from ultron.core.types import Message, Role
+from ev.engine._base import messages_to_dicts
+from ev.core.types import Message, Role
 
 messages = [Message(role=Role.USER, content="Hello")]
 dicts = messages_to_dicts(messages)
@@ -423,7 +423,7 @@ dicts = messages_to_dicts(messages)
 A custom exception raised when an engine is unreachable. All engine backends catch `httpx.ConnectError` and `httpx.TimeoutException` and re-raise as `EngineConnectionError`:
 
 ```python
-from ultron.engine import EngineConnectionError
+from ev.engine import EngineConnectionError
 
 try:
     result = engine.generate(messages, model="qwen3:8b")

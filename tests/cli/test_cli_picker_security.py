@@ -6,20 +6,20 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ultron.cli._model_switch import (
+from ev.cli._model_switch import (
     MAX_MODEL_ID_LEN,
     interactive_pick_model,
     resolve_chat_cli_model,
     sanitize_model_id,
     tty_wants_model_picker,
 )
-from ultron.cli._runtime_panel import (
+from ev.cli._runtime_panel import (
     MAX_NUM_CTX,
     ChatRuntimeOptions,
     _parse_int,
     tty_wants_runtime_panel,
 )
-from ultron.core.config import UltronConfig
+from ev.core.config import EvConfig
 
 
 class TestSanitizeModelId:
@@ -62,7 +62,7 @@ class TestRuntimePanelSecurity:
         assert opts.to_engine_kwargs(engine_name="ollama")["num_gpu"] == 999
 
     def test_extreme_num_gpu_capped(self) -> None:
-        from ultron.cli._runtime_panel import MAX_NUM_GPU_LAYERS
+        from ev.cli._runtime_panel import MAX_NUM_GPU_LAYERS
 
         opts = ChatRuntimeOptions(num_gpu=10**9)
         assert (
@@ -89,7 +89,7 @@ class TestModelPickerSecurity:
         assert picked == "safe-model:latest"
 
     def test_resolve_sanitizes_explicit_cli_model(self) -> None:
-        cfg = UltronConfig()
+        cfg = EvConfig()
         eng = MagicMock()
         eng.list_models.return_value = []
         model = resolve_chat_cli_model(
@@ -133,17 +133,17 @@ class TestTtyGates:
     def test_skip_env_disables_runtime_panel(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setenv("ULTRON_SKIP_RUNTIME_PANEL", "1")
+        monkeypatch.setenv("EV_SKIP_RUNTIME_PANEL", "1")
         with patch("sys.stdin.isatty", return_value=True):
             assert tty_wants_runtime_panel(False) is False
 
 
 class TestAgentEngineOptionsIsolation:
     def test_engine_options_merge_does_not_leak_extra_keys(self) -> None:
-        from ultron.agents._stubs import _ALLOWED_ENGINE_OPTION_KEYS
-        from ultron.agents.simple import SimpleAgent
-        from ultron.core.registry import AgentRegistry
-        from ultron.core.types import Message, Role
+        from ev.agents._stubs import _ALLOWED_ENGINE_OPTION_KEYS
+        from ev.agents.simple import SimpleAgent
+        from ev.core.registry import AgentRegistry
+        from ev.core.types import Message, Role
 
         engine = MagicMock()
         engine.generate.return_value = {"content": "x"}

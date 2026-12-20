@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from ultron.agents._stubs import AgentContext
-from ultron.agents.native_openhands import NativeOpenHandsAgent
-from ultron.core.events import EventBus, EventType
-from ultron.core.registry import AgentRegistry
-from ultron.core.types import Conversation, Message, Role, ToolCall, ToolResult
-from ultron.tools._stubs import BaseTool, ToolSpec
+from ev.agents._stubs import AgentContext
+from ev.agents.native_openhands import NativeOpenHandsAgent
+from ev.core.events import EventBus, EventType
+from ev.core.registry import AgentRegistry
+from ev.core.types import Conversation, Message, Role, ToolCall, ToolResult
+from ev.tools._stubs import BaseTool, ToolSpec
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -579,8 +579,8 @@ class TestUrlExpansion:
     ):
         import httpx
 
-        from ultron.core.events import EventBus, EventType
-        from ultron.security.capabilities import CapabilityPolicy
+        from ev.core.events import EventBus, EventType
+        from ev.security.capabilities import CapabilityPolicy
 
         class _RecordingLimiter:
             def __init__(self):

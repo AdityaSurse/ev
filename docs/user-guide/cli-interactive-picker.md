@@ -1,6 +1,6 @@
 # Interactive CLI model and runtime picker (TUI)
 
-Optional terminal UX for `ultron chat` and bare `ultron` on an interactive TTY.
+Optional terminal UX for `ev chat` and bare `ev` on an interactive TTY.
 Upstream previously relied on `default_model` in config or `-m` / `--model` only.
 
 ## Who may find this useful
@@ -26,9 +26,9 @@ On a TTY (unless skipped):
 
 Skip picker:
 
-- `ULTRON_SKIP_MODEL_PICK=1`
-- `ultron chat` without bare `ultron` (picker only auto-runs on bare `ultron` unless `--pick-model`)
-- `ultron chat --pick-model` forces the list
+- `EV_SKIP_MODEL_PICK=1`
+- `ev chat` without bare `ev` (picker only auto-runs on bare `ev` unless `--pick-model`)
+- `ev chat --pick-model` forces the list
 
 ### Runtime panel (Ollama-focused)
 
@@ -39,7 +39,7 @@ After model selection, optional prompts:
 
 Skip panel:
 
-- `ULTRON_SKIP_RUNTIME_PANEL=1`
+- `EV_SKIP_RUNTIME_PANEL=1`
 - `--skip-runtime-panel`
 - `--num-ctx` / `--num-gpu` (values applied directly, no prompts)
 
@@ -67,6 +67,6 @@ model_code = ""
 
 | Command | Role |
 |---------|------|
-| `ultron model list` | Inspect models without starting chat |
-| `ultron chat -m MODEL` | Skip picker, fixed model |
-| `ultron chat --num-ctx N --num-gpu N` | Skip runtime panel |
+| `ev model list` | Inspect models without starting chat |
+| `ev chat -m MODEL` | Skip picker, fixed model |
+| `ev chat --num-ctx N --num-gpu N` | Skip runtime panel |

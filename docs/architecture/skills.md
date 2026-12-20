@@ -183,7 +183,7 @@ Optimized few-shot examples flow through:
 
 ```
 SkillManager.get_few_shot_examples()
-  → system._skill_few_shot_examples (stashed on UltronSystem)
+  → system._skill_few_shot_examples (stashed on EvSystem)
     → _run_agent() → agent_kwargs["skill_few_shot_examples"]
       → ToolUsingAgent._skill_few_shot_examples
         → native_react.run() → REACT_SYSTEM_PROMPT.format(skill_examples=...)
@@ -200,7 +200,7 @@ Skills can compose other skills. At discovery time, SkillManager validates:
 ## File Layout
 
 ```
-src/ultron/skills/
+src/ev/skills/
 ├── __init__.py           # Public exports
 ├── types.py              # SkillManifest, SkillStep
 ├── manager.py            # SkillManager

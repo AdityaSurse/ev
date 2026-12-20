@@ -41,7 +41,7 @@ export async function saveCloudKey(keyName: string, keyValue: string): Promise<v
 
 // Cached API base URL fetched from the Tauri backend at startup.
 // This avoids hardcoding the port — the Rust backend is the single
-// source of truth for ULTRON_PORT.
+// source of truth for EV_PORT.
 let _tauriApiBase: string | null = null;
 
 /** Pre-fetch the API base URL from the Tauri backend (call once at init). */
@@ -76,7 +76,7 @@ export const getBase = (): string => {
   return '';
 };
 
-// Resolve the local server API key (OPENJARVIS_API_KEY). When `ultron serve`
+// Resolve the local server API key (OPENJARVIS_API_KEY). When `ev serve`
 // is started with a key, AuthMiddleware 401s every /v1 and /api request that
 // lacks a Bearer token — so the frontend must send it (#266). Sourced from the
 // same settings blob as the API URL, with an optional build-time env override.
@@ -107,12 +107,12 @@ export const authHeaders = (
     : { ...extra };
   // Owner lock: prove this window is the owner's so owner-only actions run.
   const owner =
-    typeof localStorage !== 'undefined' ? localStorage.getItem('ultron.owner') : '';
-  if (owner) h['X-Ultron-Owner'] = owner;
+    typeof localStorage !== 'undefined' ? localStorage.getItem('ev.owner') : '';
+  if (owner) h['X-EV-Owner'] = owner;
   // Phone link (Android app only): lets the paired phone reach the PC (lib/phone.ts).
   try {
-    const phone = JSON.parse(localStorage.getItem('ultron.phone') || '{}').key;
-    if (phone) h['X-Ultron-Phone'] = phone;
+    const phone = JSON.parse(localStorage.getItem('ev.phone') || '{}').key;
+    if (phone) h['X-EV-Phone'] = phone;
   } catch {
     /* no link saved */
   }
@@ -1095,7 +1095,7 @@ export async function getMemoryStats(): Promise<MemoryStats> {
   try {
     res = await apiFetch(`/v1/memory/stats`);
   } catch {
-    throw new Error('Could not reach the Ultron API. Check the server status and API URL, then retry.');
+    throw new Error('Could not reach the EV API. Check the server status and API URL, then retry.');
   }
   if (!res.ok) {
     const detail = await memoryErrorDetail(res, 'Memory status request failed');

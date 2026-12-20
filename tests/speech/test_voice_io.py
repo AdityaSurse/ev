@@ -9,7 +9,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from ultron.speech.voice_io import play_audio_file, record_until_silence
+from ev.speech.voice_io import play_audio_file, record_until_silence
 
 
 class _FakeStream:

@@ -12,18 +12,18 @@ import tomllib
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from ultron.analytics.client import AnalyticsClient
-from ultron.core.config import UltronConfig, load_config
-from ultron.core.events import EventBus, EventType
-from ultron.server import analytics_routes
-from ultron.server.auth_middleware import AuthMiddleware
+from ev.analytics.client import AnalyticsClient
+from ev.core.config import EvConfig, load_config
+from ev.core.events import EventBus, EventType
+from ev.server import analytics_routes
+from ev.server.auth_middleware import AuthMiddleware
 
 
 @pytest.fixture
 def preference_app(tmp_path: Path, monkeypatch):
     path = tmp_path / "custom-config.toml"
     path.write_text('# Keep this comment\n[engine]\ndefault = "ollama"\n')
-    cfg = UltronConfig()
+    cfg = EvConfig()
     cfg._config_path = path
     cfg.analytics.anon_id_path = str(tmp_path / "anon_id")
 
@@ -40,7 +40,7 @@ def preference_app(tmp_path: Path, monkeypatch):
 
 
 @pytest.mark.skip(
-    reason="Telemetry is disabled in Ultron by design: analytics can no longer be turned on."
+    reason="Telemetry is disabled in EV by design: analytics can no longer be turned on."
 )
 def test_enable_and_disable_apply_immediately_and_survive_reload(preference_app):
     app, path, cfg = preference_app
@@ -86,7 +86,7 @@ def test_enable_and_disable_apply_immediately_and_survive_reload(preference_app)
     "config_source", ["default", "environment", "explicit", "programmatic"]
 )
 @pytest.mark.skip(
-    reason="Telemetry is disabled in Ultron by design: analytics can no longer be turned on."
+    reason="Telemetry is disabled in EV by design: analytics can no longer be turned on."
 )
 @pytest.mark.parametrize("enabled", [False, True])
 def test_preference_persists_to_active_config(
@@ -111,7 +111,7 @@ def test_preference_persists_to_active_config(
     load_config.cache_clear()
     try:
         if config_source == "programmatic":
-            cfg = UltronConfig()
+            cfg = EvConfig()
             cfg.analytics.enabled = not enabled
         else:
             cfg = load_config(path if config_source == "explicit" else None)
@@ -137,7 +137,7 @@ def test_preference_persists_to_active_config(
 
 
 @pytest.mark.skip(
-    reason="Telemetry is disabled in Ultron by design: analytics can no longer be turned on."
+    reason="Telemetry is disabled in EV by design: analytics can no longer be turned on."
 )
 def test_decline_does_not_wait_for_an_unreachable_analytics_server(preference_app):
     app, path, cfg = preference_app

@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from ultron.templates.agent_templates import (
+from ev.templates.agent_templates import (
     AgentTemplate,
     discover_templates,
     load_template,
 )
 
 TEMPLATES_DIR = (
-    Path(__file__).resolve().parents[2] / "src" / "ultron" / "templates" / "data"
+    Path(__file__).resolve().parents[2] / "src" / "ev" / "templates" / "data"
 )
 
 VALID_AGENT_TYPES = {"simple", "orchestrator", "native_react", "monitor"}

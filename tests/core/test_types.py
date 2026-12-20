@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 
-from ultron.core.types import (
+from ev.core.types import (
     Conversation,
     Message,
     ModelSpec,

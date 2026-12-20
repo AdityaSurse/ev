@@ -22,7 +22,7 @@ SLACK_CHANNEL = os.environ.get("SLACK_PREVIEW_CHANNEL", "")
 INTERVAL_MINUTES = 30
 
 TOPICS = [
-    # Narrative — opinionated takes that happen to be about Ultron
+    # Narrative — opinionated takes that happen to be about EV
     "mainframe personal computer computing shift efficiency",
     "Intelligence Per Watt study local models queries latency",
     "personal data cloud APIs privacy terms of service",
@@ -42,16 +42,16 @@ TOPICS = [
 FACTS = [
     "In the 70s and 80s computing moved from mainframes to personal computers. Not because PCs were more powerful, but because they became efficient enough for what people actually needed. AI is reaching a similar moment.",
     "In our Intelligence Per Watt study, we found that local language models can accurately service 88.7 percent of single-turn chat and reasoning queries at interactive latencies, with intelligence efficiency improving 5.3 times from 2023 to 2025.",
-    "In nearly all personal AI projects today, the local component is a thin orchestration layer, while the brain lives in someone else data center. Your most personal data routes through cloud APIs, with their latency, their cost, and their terms of service. We built Ultron to fix this.",
-    "Ultron is structured around five composable primitives: Intelligence, Engine, Agents, Tools and Memory, and Learning. Each primitive can be benchmarked, substituted, and optimized independently.",
-    "Ultron includes hardware-agnostic telemetry that profiles energy consumption across NVIDIA GPUs, AMD GPUs, and Apple Silicon. Energy and dollar cost are first-class design constraints alongside accuracy.",
+    "In nearly all personal AI projects today, the local component is a thin orchestration layer, while the brain lives in someone else data center. Your most personal data routes through cloud APIs, with their latency, their cost, and their terms of service. We built EV to fix this.",
+    "EV is structured around five composable primitives: Intelligence, Engine, Agents, Tools and Memory, and Learning. Each primitive can be benchmarked, substituted, and optimized independently.",
+    "EV includes hardware-agnostic telemetry that profiles energy consumption across NVIDIA GPUs, AMD GPUs, and Apple Silicon. Energy and dollar cost are first-class design constraints alongside accuracy.",
     "The learning loop uses personal traces to synthesize training data, refine agent behavior, and improve model selection over time. Four optimization layers: model weights, LM prompts, agentic logic, inference engine.",
-    "Ultron is open source under Apache 2.0, built at Stanford at Hazy Research and the Scaling Intelligence Lab at SAIL. Because the tools for studying and building local-first AI should be available to everyone.",
-    "Ultron supports 27 channel integrations including Slack, Discord, Telegram, WhatsApp. Adding a new channel is one file implementing BaseChannel with connect, send, and disconnect.",
-    "Ultron supports multiple inference engines: Ollama, vLLM, SGLang, llama.cpp. ultron init picks the right one for your hardware.",
-    "Install Ultron by running git clone https://github.com/codeWithNitish01/OpenUltron.git then cd OpenUltron then uv sync. Use ultron init to auto-detect hardware and configure the engine.",
-    "Ultron memory and RAG supports four backends: SQLite FTS5 for keyword search, FAISS for vector similarity, ColBERT for token-level matching, and BM25 for probabilistic retrieval.",
-    "Ultron ships with nine example projects: deep_research, code_companion, messaging_hub, scheduled_ops, browser_assistant, security_scanner, daily_digest, doc_qa, and multi_model_router.",
+    "EV is open source under Apache 2.0, built at Stanford at Hazy Research and the Scaling Intelligence Lab at SAIL. Because the tools for studying and building local-first AI should be available to everyone.",
+    "EV supports 27 channel integrations including Slack, Discord, Telegram, WhatsApp. Adding a new channel is one file implementing BaseChannel with connect, send, and disconnect.",
+    "EV supports multiple inference engines: Ollama, vLLM, SGLang, llama.cpp. ev init picks the right one for your hardware.",
+    "Install EV by running git clone https://github.com/codeWithNitish01/OpenUltron.git then cd EV then uv sync. Use ev init to auto-detect hardware and configure the engine.",
+    "EV memory and RAG supports four backends: SQLite FTS5 for keyword search, FAISS for vector similarity, ColBERT for token-level matching, and BM25 for probabilistic retrieval.",
+    "EV ships with nine example projects: deep_research, code_companion, messaging_hub, scheduled_ops, browser_assistant, security_scanner, daily_digest, doc_qa, and multi_model_router.",
 ]
 
 
@@ -72,14 +72,14 @@ def slack_send(text: str, thread_ts: str = "") -> str:
 
 
 def main() -> None:
-    from ultron import Ultron
-    from ultron.core.events import EventType
+    from ev import EV
+    from ev.core.events import EventType
 
     print("Starting overnight Slack preview...")
     print(f"Posting to #{SLACK_CHANNEL} every ~{INTERVAL_MINUTES} min")
     print()
 
-    j = Ultron(model="qwen3:32b", engine_key="ollama")
+    j = EV(model="qwen3:32b", engine_key="ollama")
     j._config.agent.max_turns = 5
 
     # Clean and index
@@ -110,7 +110,7 @@ def main() -> None:
 
     # Post parent message
     parent_ts = slack_send(
-        "*Ultron Twitter Bot — Overnight Preview*\n"
+        "*EV Twitter Bot — Overnight Preview*\n"
         f"Generating a tweet every ~{INTERVAL_MINUTES} min. "
         "Check this thread in the morning.",
     )
@@ -136,7 +136,7 @@ def main() -> None:
 
         tool_log.clear()
         r = j.ask_full(
-            "You are @UltronAI — a researcher/dev who believes local-first "
+            "You are @EvAI — a researcher/dev who believes local-first "
             "AI is the future. Write one tweet. all lowercase, <=280 chars.\n\n"
             f'1. memory_search: "{topic}"\n'
             "2. Write a tweet that makes someone stop scrolling. Lead with "

@@ -1,4 +1,4 @@
-"""Tests for the persistent fact store (ultron.memory.store)."""
+"""Tests for the persistent fact store (ev.memory.store)."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ import time
 
 import pytest
 
-from ultron.core.registry import FactStoreRegistry
-from ultron.memory.store import (
+from ev.core.registry import FactStoreRegistry
+from ev.memory.store import (
     TRUST_AUTO,
     TRUST_TRUSTED,
     TRUST_UNTRUSTED,

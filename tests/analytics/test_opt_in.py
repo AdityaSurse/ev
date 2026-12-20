@@ -9,9 +9,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from ultron.analytics.client import AnalyticsClient
-from ultron.core.config import AnalyticsConfig, UltronConfig, load_config
-from ultron.server import analytics_routes
+from ev.analytics.client import AnalyticsClient
+from ev.core.config import AnalyticsConfig, EvConfig, load_config
+from ev.server import analytics_routes
 
 
 def test_missing_analytics_section_defaults_off(tmp_path: Path) -> None:
@@ -41,7 +41,7 @@ def test_disabled_client_never_creates_id_or_initialises_sdk(
         pytest.param(
             True,
             marks=pytest.mark.skip(
-                reason="Telemetry is disabled in Ultron by design: analytics can no longer be turned on."
+                reason="Telemetry is disabled in EV by design: analytics can no longer be turned on."
             ),
         ),
     ],
@@ -49,7 +49,7 @@ def test_disabled_client_never_creates_id_or_initialises_sdk(
 def test_identity_gates_frontend_and_id_creation(
     tmp_path, monkeypatch, enabled
 ) -> None:
-    cfg = UltronConfig()
+    cfg = EvConfig()
     cfg.analytics.enabled = enabled
     cfg.analytics.anon_id_path = str(tmp_path / "anon_id")
     monkeypatch.setattr(analytics_routes, "load_config", lambda: cfg)

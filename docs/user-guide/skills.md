@@ -24,22 +24,22 @@ Every skill is a tool. Skills appear in a lightweight catalog in the agent's sys
 
 ```bash
 # List installed skills
-ultron skill list
+ev skill list
 
 # Install a skill from Hermes Agent
-ultron skill install hermes:apple-notes
+ev skill install hermes:apple-notes
 
 # Bulk install a category
-ultron skill sync hermes --category research
+ev skill sync hermes --category research
 
 # Run a skill directly
-ultron skill run math-solver -a expression="41 + 82"
+ev skill run math-solver -a expression="41 + 82"
 
 # See skill details
-ultron skill info research-and-summarize
+ev skill info research-and-summarize
 ```
 
-`ultron skill run` executes structured tool steps, including nested skills. It
+`ev skill run` executes structured tool steps, including nested skills. It
 loads only the tools that the pipeline needs; a nonempty `tools.enabled` list
 restricts that selection. Capability checks, rate limits, and audit events use
 the `skill:cli` identity, and sensitive tools ask for confirmation. Instruction-only
@@ -131,28 +131,28 @@ The YAML frontmatter follows the [agentskills.io](https://agentskills.io/specifi
 
 ```bash
 # Single skill
-ultron skill install hermes:apple-notes
+ev skill install hermes:apple-notes
 
 # Bulk install by category
-ultron skill sync hermes --category research
-ultron skill sync hermes --category coding
-ultron skill sync hermes  # everything (~150 skills)
+ev skill sync hermes --category research
+ev skill sync hermes --category coding
+ev skill sync hermes  # everything (~150 skills)
 ```
 
 ### From OpenClaw
 
 ```bash
 # Single skill (owner/slug format)
-ultron skill install openclaw:0xv4l3nt1n3/etherscan
+ev skill install openclaw:0xv4l3nt1n3/etherscan
 
 # Bulk install with search filter
-ultron skill sync openclaw --search "web3|crypto"
+ev skill sync openclaw --search "web3|crypto"
 ```
 
 ### From Any GitHub Repo
 
 ```bash
-ultron skill install github:user/repo/path/to/skill --url https://github.com/user/repo
+ev skill install github:user/repo/path/to/skill --url https://github.com/user/repo
 ```
 
 For example, install the Hermes Tweet skill when you want an agent to search
@@ -160,7 +160,7 @@ Twitter/X, read tweet replies, monitor tweets, export followers, and run
 gated post, reply, or DM workflows:
 
 ```bash
-ultron skill install github:Xquik-dev/hermes-tweet/skills/hermes-tweet --url https://github.com/Xquik-dev/hermes-tweet
+ev skill install github:Xquik-dev/hermes-tweet/skills/hermes-tweet --url https://github.com/Xquik-dev/hermes-tweet
 ```
 
 ### Config-Driven Auto Import
@@ -188,10 +188,10 @@ When `auto_sync = true`, the SkillManager checks source freshness on each sessio
 
 ```bash
 # List configured sources
-ultron skill sources
+ev skill sources
 
 # Update all configured sources
-ultron skill update
+ev skill update
 ```
 
 If an upstream refresh fails but the source cache still contains skills,
@@ -241,17 +241,17 @@ Agents handle both skill types correctly:
 
 ## Skill Discovery from Traces
 
-Ultron can automatically mine your trace history for recurring tool sequences and surface them as candidate skills:
+EV can automatically mine your trace history for recurring tool sequences and surface them as candidate skills:
 
 ```bash
 # Preview discovered patterns without writing
-ultron skill discover --dry-run --min-frequency 3
+ev skill discover --dry-run --min-frequency 3
 
 # Write discovered skills to ~/.openjarvis/skills/discovered/
-ultron skill discover
+ev skill discover
 ```
 
-Discovered skills land in `~/.openjarvis/skills/discovered/` and automatically appear in `ultron skill list` on the next session.
+Discovered skills land in `~/.openjarvis/skills/discovered/` and automatically appear in `ev skill list` on the next session.
 
 ## Skill Optimization
 
@@ -261,16 +261,16 @@ The skills learning loop uses your trace history to optimize skill descriptions 
 
 ```bash
 # Preview what would be optimized
-ultron optimize skills --dry-run
+ev optimize skills --dry-run
 
 # Run DSPy optimization
-ultron optimize skills --policy dspy --min-traces 3
+ev optimize skills --policy dspy --min-traces 3
 
 # Run GEPA evolutionary optimization
-ultron optimize skills --policy gepa --min-traces 3
+ev optimize skills --policy gepa --min-traces 3
 
 # Inspect what optimization produced
-ultron skill show-overlay research-and-summarize
+ev skill show-overlay research-and-summarize
 ```
 
 Optimization results are stored as sidecar overlays at `~/.openjarvis/learning/skills/<skill-name>/optimized.toml`. They override the skill's description and add few-shot examples to the agent's system prompt. The original skill files are never modified.
@@ -294,13 +294,13 @@ Measure whether skills improve agent performance:
 
 ```bash
 # Full sweep: 4 conditions × 3 seeds
-ultron bench skills
+ev bench skills
 
 # Smoke test: 4 conditions × 1 seed × 5 tasks
-ultron bench skills --max-samples 5 --seeds 42
+ev bench skills --max-samples 5 --seeds 42
 
 # Single condition
-ultron bench skills --condition skills_optimized_dspy
+ev bench skills --condition skills_optimized_dspy
 ```
 
 The four benchmark conditions are:
@@ -320,7 +320,7 @@ Results are written to `docs/superpowers/results/pinchbench-skills-eval-{date}.m
 
 | Tier | Source | Verification | Runtime |
 |------|--------|-------------|---------|
-| **Bundled** | Ships with Ultron | Implicit trust | Full access within declared capabilities |
+| **Bundled** | Ships with EV | Implicit trust | Full access within declared capabilities |
 | **Indexed** | In official skill index, signed | SHA256 + Ed25519 | Capability-gated |
 | **Unreviewed** | Arbitrary GitHub URL | SHA256 only | Capability-gated + sandbox warning |
 | **Workspace** | Local `./skills/` directory | None (user code) | Trusted |
@@ -342,7 +342,7 @@ Skills declaring dangerous capabilities (`shell:execute`, `network:listen`, `fil
 Imported skills may include `scripts/` directories with executable code. These are **skipped by default** for security. Use `--with-scripts` to opt in:
 
 ```bash
-ultron skill install hermes:arxiv --with-scripts
+ev skill install hermes:arxiv --with-scripts
 ```
 
 ## Skill Composition
@@ -404,22 +404,22 @@ When the same skill name exists in multiple locations, closest scope wins:
 
 1. **Workspace** `./skills/` (highest priority)
 2. **User** `~/.openjarvis/skills/`
-3. **Bundled** (shipped with Ultron)
+3. **Bundled** (shipped with EV)
 
 ## CLI Reference
 
 | Command | Description |
 |---------|-------------|
-| `ultron skill list` | List installed skills |
-| `ultron skill info <name>` | Show detailed skill information |
-| `ultron skill run <name> [-a key=value]` | Execute a skill directly |
-| `ultron skill install <source>:<name>` | Install from Hermes, OpenClaw, or GitHub |
-| `ultron skill sync [<source>] [--category C]` | Bulk install + update from sources |
-| `ultron skill sources` | List configured skill sources |
-| `ultron skill update` | Pull latest from configured sources |
-| `ultron skill remove <name>` | Remove an installed skill |
-| `ultron skill search <query>` | Search the skill index |
-| `ultron skill discover [--dry-run]` | Mine traces for recurring tool patterns |
-| `ultron skill show-overlay <name>` | Inspect optimization output for a skill |
-| `ultron optimize skills [--policy dspy\|gepa]` | Optimize skill descriptions + few-shot examples |
-| `ultron bench skills [--condition C]` | Run the PinchBench skills benchmark |
+| `ev skill list` | List installed skills |
+| `ev skill info <name>` | Show detailed skill information |
+| `ev skill run <name> [-a key=value]` | Execute a skill directly |
+| `ev skill install <source>:<name>` | Install from Hermes, OpenClaw, or GitHub |
+| `ev skill sync [<source>] [--category C]` | Bulk install + update from sources |
+| `ev skill sources` | List configured skill sources |
+| `ev skill update` | Pull latest from configured sources |
+| `ev skill remove <name>` | Remove an installed skill |
+| `ev skill search <query>` | Search the skill index |
+| `ev skill discover [--dry-run]` | Mine traces for recurring tool patterns |
+| `ev skill show-overlay <name>` | Inspect optimization output for a skill |
+| `ev optimize skills [--policy dspy\|gepa]` | Optimize skill descriptions + few-shot examples |
+| `ev bench skills [--condition C]` | Run the PinchBench skills benchmark |

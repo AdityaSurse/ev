@@ -56,7 +56,7 @@ def main() -> None:
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     try:
-        from ultron import Ultron
+        from ev import EV
     except ImportError:
         print(
             "Error: openjarvis is not installed. "
@@ -84,10 +84,10 @@ def main() -> None:
     print()
 
     try:
-        j = Ultron(model=args.model, engine_key=args.engine)
+        j = EV(model=args.model, engine_key=args.engine)
     except Exception as exc:
         print(
-            f"Error: could not initialize Ultron -- {exc}\n\n"
+            f"Error: could not initialize EV -- {exc}\n\n"
             "Make sure an inference engine is running (e.g., ollama serve) "
             "and the openjarvis package is installed (uv sync).",
             file=sys.stderr,

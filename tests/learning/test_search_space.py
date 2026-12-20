@@ -1,12 +1,12 @@
-"""Tests for ultron.optimize.search_space module."""
+"""Tests for ev.optimize.search_space module."""
 
 from __future__ import annotations
 
-from ultron.learning.optimize.search_space import (
+from ev.learning.optimize.search_space import (
     DEFAULT_SEARCH_SPACE,
     build_search_space,
 )
-from ultron.learning.optimize.types import SearchSpace
+from ev.learning.optimize.types import SearchSpace
 
 # ---------------------------------------------------------------------------
 # build_search_space

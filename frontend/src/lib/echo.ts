@@ -1,7 +1,7 @@
 /**
- * Heard text that is Ultron's own recent words coming back through a mic.
+ * Heard text that is EV's own recent words coming back through a mic.
  * An echo repeats its words in order, so a heard word counts only inside a run
- * of 3+ consecutive words that Ultron also said in a row (first 4 letters is
+ * of 3+ consecutive words that EV also said in a row (first 4 letters is
  * enough: recognizers mishear a little). Echo = 4+ words, 70% of them in such
  * runs. You reusing a few of its words in your own sentence is not an echo.
  * Same rule as the server's is_own_echo.
@@ -24,7 +24,7 @@ export function isPastEcho(heard: string, said: string[]): boolean {
 }
 
 /**
- * You talking over Ultron (so it should stop): 3+ real words, under 30% of them
+ * You talking over EV (so it should stop): 3+ real words, under 30% of them
  * words it is saying now. Fewer words, or its own voice misheard, keep it talking;
  * "stop"/"wait" are handled separately. Same rule as the desktop app's is_barge_in.
  */
@@ -37,7 +37,7 @@ export function isBargeIn(heard: string, speaking: string): boolean {
 
 /**
  * A reply of 1-2 words ("yes", "stop", "cancel it") is too short to tell whose voice
- * it is: its clip is mostly room noise or Ultron's own last words, which made voice ID
+ * it is: its clip is mostly room noise or EV's own last words, which made voice ID
  * reject the owner's "yes" while "I said yes" passed. Counted by the recognized
  * words, not the audio, so background noise can't make it look longer.
  */

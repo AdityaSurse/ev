@@ -1,6 +1,6 @@
 # Telemetry & Traces
 
-Ultron has two complementary observability systems: **telemetry** for per-inference metrics and **traces** for full interaction-level recording. Together, they provide comprehensive insight into system behavior and power the learning system's routing policy updates.
+EV has two complementary observability systems: **telemetry** for per-inference metrics and **traces** for full interaction-level recording. Together, they provide comprehensive insight into system behavior and power the learning system's routing policy updates.
 
 ---
 
@@ -33,8 +33,8 @@ Each inference call produces a `TelemetryRecord` with the following fields:
 The `TelemetryStore` is an append-only SQLite database that persists telemetry records. It integrates with the event bus to capture records automatically.
 
 ```python
-from ultron.telemetry.store import TelemetryStore
-from ultron.core.events import EventBus
+from ev.telemetry.store import TelemetryStore
+from ev.core.events import EventBus
 
 bus = EventBus()
 store = TelemetryStore(db_path="~/.openjarvis/telemetry.db")
@@ -65,7 +65,7 @@ All CLI commands and SDK methods use this wrapper, so telemetry is recorded tran
 The `TelemetryAggregator` provides read-only query and aggregation methods over stored telemetry data.
 
 ```python
-from ultron.telemetry.aggregator import TelemetryAggregator
+from ev.telemetry.aggregator import TelemetryAggregator
 
 agg = TelemetryAggregator(db_path="~/.openjarvis/telemetry.db")
 
@@ -154,18 +154,18 @@ All query methods accept optional `since` and `until` parameters (Unix timestamp
 
 ```bash
 # Show aggregated statistics
-ultron telemetry stats
-ultron telemetry stats -n 5          # Top 5 models only
+ev telemetry stats
+ev telemetry stats -n 5          # Top 5 models only
 
 # Export records
-ultron telemetry export              # JSON to stdout
-ultron telemetry export -f csv       # CSV to stdout
-ultron telemetry export -o data.json # JSON to file
-ultron telemetry export -f csv -o metrics.csv
+ev telemetry export              # JSON to stdout
+ev telemetry export -f csv       # CSV to stdout
+ev telemetry export -o data.json # JSON to file
+ev telemetry export -f csv -o metrics.csv
 
 # Clear all records
-ultron telemetry clear               # With confirmation prompt
-ultron telemetry clear --yes         # Without confirmation
+ev telemetry clear               # With confirmation prompt
+ev telemetry clear --yes         # Without confirmation
 ```
 
 ---
@@ -233,10 +233,10 @@ Each step in a trace records a single action the agent took.
 The `TraceCollector` wraps any `BaseAgent` to automatically record a `Trace` for every `run()` call. It subscribes to event bus events during execution and converts them into `TraceStep` objects.
 
 ```python
-from ultron.agents.orchestrator import OrchestratorAgent
-from ultron.traces.collector import TraceCollector
-from ultron.traces.store import TraceStore
-from ultron.core.events import EventBus
+from ev.agents.orchestrator import OrchestratorAgent
+from ev.traces.collector import TraceCollector
+from ev.traces.store import TraceStore
+from ev.core.events import EventBus
 
 bus = EventBus()
 store = TraceStore(db_path="./traces.db")
@@ -265,7 +265,7 @@ print(result.content)
 The `TraceStore` is an SQLite-backed database for persisting complete traces with their steps.
 
 ```python
-from ultron.traces.store import TraceStore
+from ev.traces.store import TraceStore
 
 store = TraceStore(db_path="./traces.db")
 
@@ -309,7 +309,7 @@ store.close()
 The `TraceAnalyzer` provides read-only aggregated statistics over stored traces. These statistics are used by the learning system to update routing policies.
 
 ```python
-from ultron.traces.analyzer import TraceAnalyzer
+from ev.traces.analyzer import TraceAnalyzer
 
 analyzer = TraceAnalyzer(store=trace_store)
 

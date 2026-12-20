@@ -8,10 +8,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from ultron.core.config import UltronConfig, load_config
-from ultron.tools._paths import resolve_allowed_dirs
-from ultron.tools.file_read import FileReadTool
-from ultron.tools.file_write import FileWriteTool
+from ev.core.config import EvConfig, load_config
+from ev.tools._paths import resolve_allowed_dirs
+from ev.tools.file_read import FileReadTool
+from ev.tools.file_write import FileWriteTool
 
 
 def test_explicit_argument_wins(tmp_path: Path) -> None:
@@ -20,7 +20,7 @@ def test_explicit_argument_wins(tmp_path: Path) -> None:
 
 def test_explicit_empty_list_does_not_load_ambient_config(monkeypatch):
     monkeypatch.setattr(
-        "ultron.core.config.load_config",
+        "ev.core.config.load_config",
         Mock(side_effect=AssertionError("explicit policy must win")),
     )
     assert resolve_allowed_dirs([]) == []
@@ -31,9 +31,9 @@ def test_explicit_empty_list_does_not_load_ambient_config(monkeypatch):
 def test_invalid_directory_config_never_creates_an_unrestricted_tool(
     monkeypatch, tool_class, invalid
 ):
-    cfg = UltronConfig()
+    cfg = EvConfig()
     cfg.security.allowed_dirs = invalid
-    monkeypatch.setattr("ultron.core.config.load_config", lambda: cfg)
+    monkeypatch.setattr("ev.core.config.load_config", lambda: cfg)
     with pytest.raises(ValueError, match="allowed_dirs"):
         tool_class()
 
@@ -43,7 +43,7 @@ def test_unreadable_config_does_not_remove_directory_restrictions(
     monkeypatch, tool_class
 ):
     monkeypatch.setattr(
-        "ultron.core.config.load_config",
+        "ev.core.config.load_config",
         Mock(side_effect=PermissionError("configuration unavailable")),
     )
     with pytest.raises(PermissionError):
@@ -59,7 +59,7 @@ def test_scalar_toml_policy_is_rejected_instead_of_allowing_root(tmp_path, monke
 
 
 def test_config_default_is_empty() -> None:
-    assert UltronConfig().security.allowed_dirs == []
+    assert EvConfig().security.allowed_dirs == []
 
 
 def test_config_allowed_dirs_restricts_file_read(tmp_path, monkeypatch) -> None:
@@ -69,9 +69,9 @@ def test_config_allowed_dirs_restricts_file_read(tmp_path, monkeypatch) -> None:
     outside = tmp_path / "outside.txt"
     outside.write_text("outside")
 
-    cfg = UltronConfig()
+    cfg = EvConfig()
     cfg.security.allowed_dirs = [str(inside)]
-    monkeypatch.setattr("ultron.core.config.load_config", lambda *a, **k: cfg)
+    monkeypatch.setattr("ev.core.config.load_config", lambda *a, **k: cfg)
 
     tool = FileReadTool()
     assert tool.execute(path=str(inside / "a.txt")).success
@@ -81,9 +81,9 @@ def test_config_allowed_dirs_restricts_file_read(tmp_path, monkeypatch) -> None:
 def test_config_allowed_dirs_restricts_file_write(tmp_path, monkeypatch) -> None:
     inside = tmp_path / "ok"
     inside.mkdir()
-    cfg = UltronConfig()
+    cfg = EvConfig()
     cfg.security.allowed_dirs = [str(inside)]
-    monkeypatch.setattr("ultron.core.config.load_config", lambda *a, **k: cfg)
+    monkeypatch.setattr("ev.core.config.load_config", lambda *a, **k: cfg)
 
     tool = FileWriteTool()
     assert tool.execute(path=str(inside / "a.txt"), content="x").success
@@ -104,7 +104,7 @@ def test_relative_path_resolves_inside_first_allowed_dir(tmp_path: Path) -> None
 def test_active_config_controls_tools_instead_of_ambient_config(
     tmp_path, monkeypatch, entry_point
 ):
-    from ultron.core.registry import ToolRegistry
+    from ev.core.registry import ToolRegistry
 
     inside = tmp_path / "allowed"
     inside.mkdir()
@@ -116,26 +116,26 @@ def test_active_config_controls_tools_instead_of_ambient_config(
         '[tools]\nenabled = "file_read,file_write"\n'
     )
     cfg = load_config(config_path)
-    ambient = UltronConfig()
-    monkeypatch.setattr("ultron.core.config.load_config", lambda *a, **kw: ambient)
+    ambient = EvConfig()
+    monkeypatch.setattr("ev.core.config.load_config", lambda *a, **kw: ambient)
     ToolRegistry.register_value("file_read", FileReadTool)
     ToolRegistry.register_value("file_write", FileWriteTool)
 
     if entry_point == "cli_sdk":
-        from ultron.cli.ask import _build_tools
+        from ev.cli.ask import _build_tools
 
         tools = _build_tools(["file_read", "file_write"], cfg, None, "")
     elif entry_point == "system":
-        from ultron.system.builder import SystemBuilder
+        from ev.system.builder import SystemBuilder
 
         tools = SystemBuilder(config=cfg)._resolve_tools(cfg, None, "", None)
     elif entry_point == "orchestrator":
-        from ultron.system.orchestrator import QueryOrchestrator
+        from ev.system.orchestrator import QueryOrchestrator
 
         system = SimpleNamespace(config=cfg, memory_backend=None, engine=None, model="")
         tools = QueryOrchestrator(system)._build_tools(["file_read", "file_write"])
     else:
-        from ultron.mcp.server import MCPServer
+        from ev.mcp.server import MCPServer
 
         tools = MCPServer(allowed_dirs=cfg.security.allowed_dirs).get_tools()
 
@@ -152,39 +152,39 @@ def test_active_config_controls_tools_instead_of_ambient_config(
 def test_invalid_active_policy_cannot_fall_back_to_valid_ambient_config(
     monkeypatch, entry_point
 ):
-    from ultron.core.registry import ToolRegistry
+    from ev.core.registry import ToolRegistry
 
-    cfg = UltronConfig()
+    cfg = EvConfig()
     cfg.security.allowed_dirs = None
     cfg.tools.enabled = "file_read,file_write"
-    ambient = UltronConfig()
-    monkeypatch.setattr("ultron.core.config.load_config", lambda: ambient)
+    ambient = EvConfig()
+    monkeypatch.setattr("ev.core.config.load_config", lambda: ambient)
     ToolRegistry.register_value("file_read", FileReadTool)
     ToolRegistry.register_value("file_write", FileWriteTool)
     if entry_point == "cli_sdk":
-        from ultron.cli.ask import _build_tools
+        from ev.cli.ask import _build_tools
 
         with pytest.raises(ValueError, match="allowed_dirs"):
             _build_tools(["file_read", "file_write"], cfg, None, "")
     elif entry_point == "system":
-        from ultron.system.builder import SystemBuilder
+        from ev.system.builder import SystemBuilder
 
         with pytest.raises(ValueError, match="allowed_dirs"):
             SystemBuilder(config=cfg)._resolve_tools(cfg, None, "", None)
     else:
-        from ultron.system.orchestrator import QueryOrchestrator
+        from ev.system.orchestrator import QueryOrchestrator
 
         system = SimpleNamespace(config=cfg, memory_backend=None, engine=None, model="")
         assert QueryOrchestrator(system)._build_tools(["file_read", "file_write"]) == []
 
 
 def test_managed_route_constructor_uses_active_policy(tmp_path, monkeypatch):
-    from ultron.server.agent_manager_routes import _instantiate_managed_tool
+    from ev.server.agent_manager_routes import _instantiate_managed_tool
 
-    cfg = UltronConfig()
+    cfg = EvConfig()
     cfg.security.allowed_dirs = [str(tmp_path / "allowed")]
     state = SimpleNamespace(config=cfg, memory_backend=object())
-    monkeypatch.setattr("ultron.core.config.load_config", lambda: UltronConfig())
+    monkeypatch.setattr("ev.core.config.load_config", lambda: EvConfig())
     outside = tmp_path / "outside.txt"
     outside.write_text("must stay outside")
     tool = _instantiate_managed_tool(

@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from ultron.core.config import UltronConfig
-from ultron.core.types import ToolCall
-from ultron.security.capabilities import CapabilityPolicy
-from ultron.skills.executor import SkillExecutor
-from ultron.skills.tool_adapter import SkillTool
-from ultron.skills.types import SkillManifest, SkillStep
-from ultron.system import SystemBuilder
-from ultron.tools.repl import ReplTool
+from ev.core.config import EvConfig
+from ev.core.types import ToolCall
+from ev.security.capabilities import CapabilityPolicy
+from ev.skills.executor import SkillExecutor
+from ev.skills.tool_adapter import SkillTool
+from ev.skills.types import SkillManifest, SkillStep
+from ev.system import SystemBuilder
+from ev.tools.repl import ReplTool
 
 
 class _HealthyEngine:
@@ -52,7 +52,7 @@ class _PipelineSkillManager:
 def test_builder_nested_skill_cannot_fall_back_to_default_identity(
     tmp_path, monkeypatch
 ) -> None:
-    config = UltronConfig()
+    config = EvConfig()
     config.telemetry.enabled = False
     config.traces.enabled = False
     config.skills.enabled = True
@@ -68,7 +68,7 @@ def test_builder_nested_skill_cannot_fall_back_to_default_identity(
     repl = ReplTool()
 
     monkeypatch.setattr(
-        "ultron.security.setup_security",
+        "ev.security.setup_security",
         lambda config, engine, bus: SimpleNamespace(
             engine=engine,
             capability_policy=policy,
@@ -76,7 +76,7 @@ def test_builder_nested_skill_cannot_fall_back_to_default_identity(
             audit_logger=None,
         ),
     )
-    monkeypatch.setattr("ultron.skills.manager.SkillManager", _PipelineSkillManager)
+    monkeypatch.setattr("ev.skills.manager.SkillManager", _PipelineSkillManager)
 
     builder = (
         SystemBuilder(config)

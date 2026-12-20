@@ -1,4 +1,4 @@
-"""Tests for cross-platform process helpers in ``ultron.core.utils``."""
+"""Tests for cross-platform process helpers in ``ev.core.utils``."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, call, patch
 
 import pytest
 
-from ultron.core.utils import (
+from ev.core.utils import (
     _windows_process_alive,
     open_browser,
     open_path,
@@ -50,19 +50,19 @@ class TestProcessAlive:
 
     def test_permission_error_is_conservatively_alive(self) -> None:
         with (
-            patch("ultron.core.utils.platform.system", return_value="Linux"),
-            patch("ultron.core.utils.os.kill", side_effect=PermissionError),
-            patch("ultron.core.utils._posix_process_state", return_value=None),
+            patch("ev.core.utils.platform.system", return_value="Linux"),
+            patch("ev.core.utils.os.kill", side_effect=PermissionError),
+            patch("ev.core.utils._posix_process_state", return_value=None),
         ):
             assert process_alive(1234) is True
 
     def test_windows_path_never_calls_os_kill(self) -> None:
         with (
-            patch("ultron.core.utils.platform.system", return_value="Windows"),
+            patch("ev.core.utils.platform.system", return_value="Windows"),
             patch(
-                "ultron.core.utils._windows_process_alive", return_value=True
+                "ev.core.utils._windows_process_alive", return_value=True
             ) as win_alive,
-            patch("ultron.core.utils.os.kill") as os_kill,
+            patch("ev.core.utils.os.kill") as os_kill,
         ):
             assert process_alive(4321) is True
         win_alive.assert_called_once_with(4321)
@@ -148,9 +148,9 @@ class TestTerminateProcess:
     @pytest.mark.skipif(platform.system() == "Windows", reason="POSIX-only")
     def test_posix_escalates_to_sigkill(self) -> None:
         with (
-            patch("ultron.core.utils.platform.system", return_value="Linux"),
-            patch("ultron.core.utils.process_alive", return_value=True),
-            patch("ultron.core.utils.os.kill") as os_kill,
+            patch("ev.core.utils.platform.system", return_value="Linux"),
+            patch("ev.core.utils.process_alive", return_value=True),
+            patch("ev.core.utils.os.kill") as os_kill,
         ):
             terminate_process(1234, grace_seconds=0)
         assert os_kill.call_args_list == [
@@ -160,9 +160,9 @@ class TestTerminateProcess:
 
     def test_windows_graceful_taskkill(self) -> None:
         with (
-            patch("ultron.core.utils.platform.system", return_value="Windows"),
-            patch("ultron.core.utils.process_alive", side_effect=[True, False]),
-            patch("ultron.core.utils.subprocess.run") as run,
+            patch("ev.core.utils.platform.system", return_value="Windows"),
+            patch("ev.core.utils.process_alive", side_effect=[True, False]),
+            patch("ev.core.utils.subprocess.run") as run,
         ):
             terminate_process(1234, grace_seconds=1)
         run.assert_called_once_with(
@@ -171,9 +171,9 @@ class TestTerminateProcess:
 
     def test_windows_escalates_to_forced_tree_kill(self) -> None:
         with (
-            patch("ultron.core.utils.platform.system", return_value="Windows"),
-            patch("ultron.core.utils.process_alive", return_value=True),
-            patch("ultron.core.utils.subprocess.run") as run,
+            patch("ev.core.utils.platform.system", return_value="Windows"),
+            patch("ev.core.utils.process_alive", return_value=True),
+            patch("ev.core.utils.subprocess.run") as run,
         ):
             terminate_process(1234, grace_seconds=0)
         assert run.call_args_list == [
@@ -199,10 +199,10 @@ class TestOpenBrowser:
 
     def test_windows_opens_full_url_without_cmd(self) -> None:
         with (
-            patch("ultron.core.utils.platform.system", return_value="Windows"),
-            patch("ultron.core.utils.os.startfile", create=True) as startfile,
-            patch("ultron.core.utils.subprocess.run") as run,
-            patch("ultron.core.utils.webbrowser.open") as browser_open,
+            patch("ev.core.utils.platform.system", return_value="Windows"),
+            patch("ev.core.utils.os.startfile", create=True) as startfile,
+            patch("ev.core.utils.subprocess.run") as run,
+            patch("ev.core.utils.webbrowser.open") as browser_open,
         ):
             open_browser(self.OAUTH_URL)
 
@@ -212,13 +212,13 @@ class TestOpenBrowser:
 
     def test_windows_falls_back_to_webbrowser(self) -> None:
         with (
-            patch("ultron.core.utils.platform.system", return_value="Windows"),
+            patch("ev.core.utils.platform.system", return_value="Windows"),
             patch(
-                "ultron.core.utils.os.startfile",
+                "ev.core.utils.os.startfile",
                 create=True,
                 side_effect=OSError("no association"),
             ),
-            patch("ultron.core.utils.webbrowser.open") as browser_open,
+            patch("ev.core.utils.webbrowser.open") as browser_open,
         ):
             open_browser(self.OAUTH_URL)
 
@@ -233,8 +233,8 @@ class TestOpenPath:
 
     def test_mac_uses_open_without_a_shell(self) -> None:
         with (
-            patch("ultron.core.utils.platform.system", return_value="Darwin"),
-            patch("ultron.core.utils.subprocess.run") as run,
+            patch("ev.core.utils.platform.system", return_value="Darwin"),
+            patch("ev.core.utils.subprocess.run") as run,
         ):
             open_path(self.TARGET)
 
@@ -243,8 +243,8 @@ class TestOpenPath:
 
     def test_linux_uses_xdg_open(self) -> None:
         with (
-            patch("ultron.core.utils.platform.system", return_value="Linux"),
-            patch("ultron.core.utils.subprocess.run") as run,
+            patch("ev.core.utils.platform.system", return_value="Linux"),
+            patch("ev.core.utils.subprocess.run") as run,
         ):
             open_path(self.TARGET)
 
@@ -252,9 +252,9 @@ class TestOpenPath:
 
     def test_refused_open_raises(self) -> None:
         with (
-            patch("ultron.core.utils.platform.system", return_value="Darwin"),
+            patch("ev.core.utils.platform.system", return_value="Darwin"),
             patch(
-                "ultron.core.utils.subprocess.run",
+                "ev.core.utils.subprocess.run",
                 side_effect=CalledProcessError(1, "open"),
             ),
             pytest.raises(CalledProcessError),

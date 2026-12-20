@@ -1,4 +1,4 @@
-"""Tests for ``ultron init`` next-steps guidance."""
+"""Tests for ``ev init`` next-steps guidance."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from unittest import mock
 
 from click.testing import CliRunner
 
-from ultron.cli import cli
-from ultron.cli.init_cmd import _next_steps_text
+from ev.cli import cli
+from ev.cli.init_cmd import _next_steps_text
 
 _NO_DL = "--no-download"
 
@@ -19,24 +19,24 @@ class TestInitShowsNextSteps:
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
         ):
             result = CliRunner().invoke(cli, ["init", "--engine", "llamacpp", _NO_DL])
         assert result.exit_code == 0
         assert "Getting Started" in result.output
-        assert "ultron ask" in result.output
-        assert "ultron doctor" in result.output
+        assert "ev ask" in result.output
+        assert "ev doctor" in result.output
 
     def test_init_output_shows_toml_sections_literally(self, tmp_path: Path) -> None:
         """Init output should render TOML section headers like [engine] literally."""
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
         ):
             result = CliRunner().invoke(cli, ["init", "--engine", "llamacpp", _NO_DL])
         assert result.exit_code == 0
@@ -49,8 +49,8 @@ class TestNextStepsOllama:
         text = _next_steps_text("ollama")
         assert "ollama serve" in text
         assert "ollama pull" in text
-        assert "ultron ask" in text
-        assert "ultron doctor" in text
+        assert "ev ask" in text
+        assert "ev doctor" in text
 
     def test_next_steps_ollama_with_model(self) -> None:
         text = _next_steps_text("ollama", "qwen3.5:27b")
@@ -66,8 +66,8 @@ class TestNextStepsVllm:
         text = _next_steps_text("vllm")
         assert "pip install vllm" in text
         assert "vllm serve" in text
-        assert "ultron ask" in text
-        assert "ultron doctor" in text
+        assert "ev ask" in text
+        assert "ev doctor" in text
 
 
 class TestNextStepsLlamacpp:
@@ -75,8 +75,8 @@ class TestNextStepsLlamacpp:
         text = _next_steps_text("llamacpp")
         assert "brew install llama.cpp" in text
         assert "llama-server" in text
-        assert "ultron ask" in text
-        assert "ultron doctor" in text
+        assert "ev ask" in text
+        assert "ev doctor" in text
 
 
 class TestNextStepsMlx:
@@ -84,19 +84,19 @@ class TestNextStepsMlx:
         text = _next_steps_text("mlx")
         assert "pip install mlx-lm" in text
         assert "mlx_lm.server" in text
-        assert "ultron ask" in text
-        assert "ultron doctor" in text
+        assert "ev ask" in text
+        assert "ev doctor" in text
 
 
 class TestMinimalConfig:
     def test_init_generates_minimal_by_default(self, tmp_path: Path) -> None:
-        """Default ultron init produces a short config."""
+        """Default ev init produces a short config."""
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
         ):
             result = CliRunner().invoke(cli, ["init", "--engine", "ollama", _NO_DL])
         assert result.exit_code == 0
@@ -105,16 +105,16 @@ class TestMinimalConfig:
         lines = [ln for ln in content.splitlines() if ln.strip()]
         assert len(lines) <= 30
         # Should have the reference hint
-        assert "ultron init --full" in content
+        assert "ev init --full" in content
 
     def test_init_full_generates_verbose_config(self, tmp_path: Path) -> None:
-        """ultron init --full produces the full reference config."""
+        """ev init --full produces the full reference config."""
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
         ):
             result = CliRunner().invoke(
                 cli,
@@ -133,9 +133,9 @@ class TestInitDownloadPrompt:
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
         ):
             result = CliRunner().invoke(
                 cli, ["init", "--engine", "ollama"], input="n\n"
@@ -148,9 +148,9 @@ class TestInitDownloadPrompt:
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
         ):
             result = CliRunner().invoke(cli, ["init", "--engine", "ollama", _NO_DL])
         assert result.exit_code == 0
@@ -162,10 +162,10 @@ class TestInitEmptyModelFallback:
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.recommend_model", return_value=""),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.recommend_model", return_value=""),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
         ):
             result = CliRunner().invoke(cli, ["init", "--engine", "llamacpp"])
         assert result.exit_code == 0
@@ -178,13 +178,13 @@ class TestNextStepsExoNexa:
     def test_next_steps_exo(self) -> None:
         text = _next_steps_text("exo")
         assert "exo" in text.lower()
-        assert "ultron ask" in text
+        assert "ev ask" in text
         assert "ollama" not in text.lower()
 
     def test_next_steps_nexa(self) -> None:
         text = _next_steps_text("nexa")
         assert "nexa" in text.lower()
-        assert "ultron ask" in text
+        assert "ev ask" in text
         assert "ollama" not in text.lower()
 
 
@@ -193,13 +193,13 @@ class TestInitDownloadDispatch:
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
             mock.patch(
-                "ultron.cli.init_cmd.ollama_pull",
+                "ev.cli.init_cmd.ollama_pull",
                 return_value=True,
             ) as mock_pull,
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
         ):
             result = CliRunner().invoke(
                 cli, ["init", "--engine", "ollama"], input="y\n"
@@ -211,9 +211,9 @@ class TestInitDownloadDispatch:
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner"),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner"),
         ):
             result = CliRunner().invoke(cli, ["init", "--engine", "vllm"], input="y\n")
         assert result.exit_code == 0
@@ -225,11 +225,11 @@ class TestInitPrivacyHook:
         config_dir = tmp_path / ".openjarvis"
         config_path = config_dir / "config.toml"
         with (
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
-            mock.patch("ultron.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
-            mock.patch("ultron.cli.init_cmd.PrivacyScanner") as MockScanner,
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_DIR", config_dir),
+            mock.patch("ev.cli.init_cmd.DEFAULT_CONFIG_PATH", config_path),
+            mock.patch("ev.cli.init_cmd.PrivacyScanner") as MockScanner,
         ):
-            from ultron.cli.scan_cmd import ScanResult
+            from ev.cli.scan_cmd import ScanResult
 
             instance = MockScanner.return_value
             instance.run_quick.return_value = [
@@ -237,4 +237,4 @@ class TestInitPrivacyHook:
             ]
             result = CliRunner().invoke(cli, ["init", "--engine", "llamacpp", _NO_DL])
         assert result.exit_code == 0
-        assert "ultron scan" in result.output
+        assert "ev scan" in result.output

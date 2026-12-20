@@ -95,7 +95,7 @@ jobs:
           COVERAGE_CORE: ${{ matrix.python == '3.12' && 'sysmon' || 'ctrace' }}
         run: |
           uv run pytest tests/ -n auto -q --tb=short -m "not live and not cloud and not hub" \
-            --cov=ultron \
+            --cov=ev \
             --cov-report=term-missing \
             --cov-report=xml \
             --cov-fail-under=60
@@ -148,19 +148,19 @@ jobs:
       - name: Verify Windows RAM detection (#373)
         shell: bash
         run: |
-          uv run python -c "from ultron.core.config import _total_ram_gb; ram = _total_ram_gb(); print(f'GlobalMemoryStatusEx RAM = {ram} GB'); assert ram > 0, f'Windows RAM detection returned {ram}, expected > 0'"
+          uv run python -c "from ev.core.config import _total_ram_gb; ram = _total_ram_gb(); print(f'GlobalMemoryStatusEx RAM = {ram} GB'); assert ram > 0, f'Windows RAM detection returned {ram}, expected > 0'"
 
       - name: Run Windows-specific tests (hardware + CLI + daemon)
         shell: bash
         run: |
           uv run pytest tests/hardware/test_hardware_profiles.py tests/cli/test_cli.py tests/cli/test_daemon_cmd.py tests/cli/test_daemon_state.py tests/core/test_utils.py tests/install/test_windows_prerequisites.py -v -m "not live and not cloud"
 
-      # Voice ID, desktop control, Pilot and packaging are what Ultron runs on
+      # Voice ID, desktop control, Pilot and packaging are what EV runs on
       # Windows; until now they only ran on Linux, so Windows-only breaks slipped by.
       - name: Verify voice, desktop control, Pilot and packaging tests
         shell: bash
         run: |
-          uv run --extra dev --extra server --extra browser --extra ultron-desktop pytest tests/deployment/test_packaging.py tests/server/test_browser_control_isolation.py tests/test_pc_browser_choice.py tests/test_pilot_mode.py tests/test_voice_id.py tests/test_desktop_enter_confirm.py tests/test_desktop_risky_keys.py -q -m "not live and not cloud"
+          uv run --extra dev --extra server --extra browser --extra ev-desktop pytest tests/deployment/test_packaging.py tests/server/test_browser_control_isolation.py tests/test_pc_browser_choice.py tests/test_pilot_mode.py tests/test_voice_id.py tests/test_desktop_enter_confirm.py tests/test_desktop_risky_keys.py -q -m "not live and not cloud"
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -186,7 +186,7 @@ jobs:
       - name: Smoke-test CLI
         shell: bash
         run: |
-          uv run ultron --version
+          uv run ev --version
 
       - name: Verify time zones and managed-worker context
         shell: bash

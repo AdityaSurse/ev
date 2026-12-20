@@ -13,10 +13,10 @@ from unittest.mock import MagicMock
 import pytest
 from click.testing import CliRunner
 
-from ultron.evals.cli import main as cli_main
-from ultron.evals.core.runner import EvalRunner, _extract_continuous_score
-from ultron.evals.core.types import EvalRecord, RunConfig
-from ultron.evals.scorers.liveresearch import (
+from ev.evals.cli import main as cli_main
+from ev.evals.core.runner import EvalRunner, _extract_continuous_score
+from ev.evals.core.types import EvalRecord, RunConfig
+from ev.evals.scorers.liveresearch import (
     _escape_newlines_inside_strings,
     _parse_judge_response,
     _safe_json_loads,
@@ -76,7 +76,7 @@ def test_continuous_score_fields_present_in_summary(tmp_path):
     out = tmp_path / "out.jsonl"
     cfg = RunConfig(
         benchmark="test",
-        backend="ultron-direct",
+        backend="ev-direct",
         model="test-model",
         output_path=str(out),
     )

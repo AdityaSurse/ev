@@ -1,14 +1,14 @@
 # Evaluations
 
-The Ultron evaluation framework (`ultron.evals`) measures model **correctness and accuracy** on academic datasets. It ships inside the main `openjarvis` package (at `src/ultron/evals/`) and is designed specifically for research workflows where you need reproducible, dataset-driven quality assessments.
+The EV evaluation framework (`ev.evals`) measures model **correctness and accuracy** on academic datasets. It ships inside the main `openjarvis` package (at `src/ev/evals/`) and is designed specifically for research workflows where you need reproducible, dataset-driven quality assessments.
 
 !!! info "Evals vs. Benchmarks"
-    Ultron has two distinct measurement systems that complement each other:
+    EV has two distinct measurement systems that complement each other:
 
     | System | Module | Measures | Entry Point |
     |--------|--------|----------|-------------|
-    | **Evaluations** | `ultron.evals` | Correctness on academic datasets (accuracy, pass rate) | `ultron eval` |
-    | **Benchmarks** | `ultron.bench` | Engine performance (latency, throughput) | `ultron bench` |
+    | **Evaluations** | `ev.evals` | Correctness on academic datasets (accuracy, pass rate) | `ev eval` |
+    | **Benchmarks** | `ev.bench` | Engine performance (latency, throughput) | `ev bench` |
 
     Use evaluations to answer "does this model get the right answer?" and benchmarks to answer "how fast does this model respond?". See the [Benchmarks guide](benchmarks.md) for the performance measurement system.
 
@@ -38,7 +38,7 @@ package. Install the pinned revision explicitly before running that benchmark:
 uv pip install "tau2 @ git+https://github.com/sierra-research/tau2-bench.git@fc0055dc4e0a316c3f83133267fbd6faaa770992"
 ```
 
-Ultron does not install third-party packages automatically when an
+EV does not install third-party packages automatically when an
 evaluation is imported or run.
 
 !!! note "Python version requirement"
@@ -50,20 +50,20 @@ Two equivalent entry points expose the framework:
 
 | Command | Surface |
 |---------|---------|
-| `ultron eval {list,run,compare,report}` | Canonical CLI. `run` covers the common options; `compare` and `report` post-process result files. |
-| `python -m ultron.evals {list,run,run-all,summarize,reparse-judge}` | Full research surface, including judge configuration, the agentic runner, and episode mode. |
+| `ev eval {list,run,compare,report}` | Canonical CLI. `run` covers the common options; `compare` and `report` post-process result files. |
+| `python -m ev.evals {list,run,run-all,summarize,reparse-judge}` | Full research surface, including judge configuration, the agentic runner, and episode mode. |
 
-The `openjarvis-eval` console script is an alias for `python -m ultron.evals` — same commands, same options. This guide uses `ultron eval` wherever its option set suffices and the module form for research-only options.
+The `openjarvis-eval` console script is an alias for `python -m ev.evals` — same commands, same options. This guide uses `ev eval` wherever its option set suffices and the module form for research-only options.
 
 ---
 
 ## Datasets
 
-The framework ships with **40 registered benchmarks** covering academic reasoning, agentic tasks, coding, retrieval, conversation quality, and practical use-case benchmarks. Datasets are grouped by category below; `uv run python -m ultron.evals list` prints the authoritative registry.
+The framework ships with **40 registered benchmarks** covering academic reasoning, agentic tasks, coding, retrieval, conversation quality, and practical use-case benchmarks. Datasets are grouped by category below; `uv run python -m ev.evals list` prints the authoritative registry.
 
 ### Use-Case Benchmarks
 
-These benchmarks evaluate models on practical tasks that mirror real Ultron use cases.
+These benchmarks evaluate models on practical tasks that mirror real EV use cases.
 
 | Dataset | Key | Description |
 |---------|-----|-------------|
@@ -163,7 +163,7 @@ The framework includes two pre-built configs for evaluating models on the five c
 ### Cloud models
 
 ```bash
-uv run ultron eval run --config src/ultron/evals/configs/use_case_v2_cloud.toml
+uv run ev eval run --config src/ev/evals/configs/use_case_v2_cloud.toml
 ```
 
 This config evaluates **6 cloud models** (Claude Opus 4.6, Claude Haiku 4.5, Gemini 3.1 Pro, Gemini 3.1 Flash Lite, GPT-5.4, GPT-5 Mini) against all 5 use-case benchmarks with 30 samples each, producing a 6x5 = 30-run matrix. Results are written to `results/use-cases-v2-cloud/`.
@@ -171,7 +171,7 @@ This config evaluates **6 cloud models** (Claude Opus 4.6, Claude Haiku 4.5, Gem
 ### Local models
 
 ```bash
-uv run ultron eval run --config src/ultron/evals/configs/use_case_v2_local.toml
+uv run ev eval run --config src/ev/evals/configs/use_case_v2_local.toml
 ```
 
 This config evaluates **5 local models** via Ollama (Qwen3.5 122B-A10B, GPT-OSS 120B, GLM4, Qwen3.5 35B-A3B, GLM-4.7-Flash) against the same 5 benchmarks, producing a 5x5 = 25-run matrix. Uses 2 workers (suitable for single-GPU setups). Results are written to `results/use-cases-v2-local/`.
@@ -187,17 +187,17 @@ Every evaluation run routes model calls through one of four backends:
 
 | Backend | Key | Description |
 |---------|-----|-------------|
-| **ultron-direct** | `ultron-direct` | Engine-level inference via `SystemBuilder`. Works for local (Ollama, vLLM, llama.cpp) and cloud models. |
-| **ultron-agent** | `ultron-agent` | Agent-level inference with tool calling. Uses `UltronSystem.ask()` with the specified agent and tools. |
+| **ev-direct** | `ev-direct` | Engine-level inference via `SystemBuilder`. Works for local (Ollama, vLLM, llama.cpp) and cloud models. |
+| **ev-agent** | `ev-agent` | Agent-level inference with tool calling. Uses `EvSystem.ask()` with the specified agent and tools. |
 | **hermes** | `hermes` | Real Hermes Agent (Nous Research) via subprocess. Requires `--base-url` and `--api-key`. |
 | **openclaw** | `openclaw` | Real OpenClaw via Node subprocess. Requires `--base-url` and `--api-key`. |
 
-Use `ultron-direct` for most evaluations. Use `ultron-agent` when the benchmark requires tool use — for example, GAIA tasks that reference files that must be read with `file_read`, or arithmetic tasks that benefit from `calculator`.
+Use `ev-direct` for most evaluations. Use `ev-agent` when the benchmark requires tool use — for example, GAIA tasks that reference files that must be read with `file_read`, or arithmetic tasks that benefit from `calculator`.
 
-The `hermes` and `openclaw` backends shell out to external agent frameworks and need an OpenAI-compatible endpoint for their model calls: pass `--base-url`/`--api-key`, set the `ULTRON_BACKEND_BASE_URL`/`ULTRON_BACKEND_API_KEY` environment variables, or add a `[backend.external]` section to your config (see [Config Reference](#backendexternal)).
+The `hermes` and `openclaw` backends shell out to external agent frameworks and need an OpenAI-compatible endpoint for their model calls: pass `--base-url`/`--api-key`, set the `EV_BACKEND_BASE_URL`/`EV_BACKEND_API_KEY` environment variables, or add a `[backend.external]` section to your config (see [Config Reference](#backendexternal)).
 
 !!! note "TerminalBench Native"
-    `ultron eval run --backend` additionally accepts `terminalbench-native`, a Docker-based execution backend used by the TerminalBench Native benchmark.
+    `ev eval run --backend` additionally accepts `terminalbench-native`, a Docker-based execution backend used by the TerminalBench Native benchmark.
 
 ---
 
@@ -206,7 +206,7 @@ The `hermes` and `openclaw` backends shell out to external agent frameworks and 
 ### List available benchmarks and backends
 
 ```bash
-uv run python -m ultron.evals list
+uv run python -m ev.evals list
 ```
 
 Abridged output (40 benchmarks, 4 backends):
@@ -224,34 +224,34 @@ Abridged output (40 benchmarks, 4 backends):
 └──────────────────────┴───────────┴───────────────────────────────────┘
                          Available Backends
 ┌───────────────┬──────────────────────────────────────────────────┐
-│ ultron-direct │ Engine-level inference (local or cloud)          │
-│ ultron-agent  │ Agent-level inference with tool calling          │
+│ ev-direct │ Engine-level inference (local or cloud)          │
+│ ev-agent  │ Agent-level inference with tool calling          │
 │ hermes        │ Real Hermes Agent (Nous Research) via subprocess │
 │ openclaw      │ Real OpenClaw via Node subprocess                │
 └───────────────┴──────────────────────────────────────────────────┘
 ```
 
-`ultron eval list` prints a similar table but currently shows a curated subset of the registry; the module form above is the authoritative listing.
+`ev eval list` prints a similar table but currently shows a curated subset of the registry; the module form above is the authoritative listing.
 
 ### Run a single benchmark
 
 ```bash
 # Evaluate qwen3:8b on SuperGPQA (engine-level, 10 samples)
-uv run ultron eval run -b supergpqa -m qwen3:8b -n 10
+uv run ev eval run -b supergpqa -m qwen3:8b -n 10
 
 # Evaluate GPT-5 Mini on GAIA using the agent backend with tools
-uv run ultron eval run -b gaia -m gpt-5-mini --backend ultron-agent \
+uv run ev eval run -b gaia -m gpt-5-mini --backend ev-agent \
     --agent orchestrator --tools calculator,file_read -n 50
 
 # Run FRAMES with the vLLM engine, write output to a file
-uv run ultron eval run -b frames -m llama3:70b -e vllm \
+uv run ev eval run -b frames -m llama3:70b -e vllm \
     -o results/frames_llama70b.jsonl
 
 # Run WildChat with a higher temperature for chat quality
-uv run ultron eval run -b wildchat -m qwen3:8b --temperature 0.7 -n 100
+uv run ev eval run -b wildchat -m qwen3:8b --temperature 0.7 -n 100
 ```
 
-#### `ultron eval run` option reference
+#### `ev eval run` option reference
 
 | Option | Short | Type | Default | Description |
 |--------|-------|------|---------|-------------|
@@ -259,10 +259,10 @@ uv run ultron eval run -b wildchat -m qwen3:8b --temperature 0.7 -n 100
 | `--benchmark` | `-b` | str | required* | Any registered benchmark key (see `... list`) |
 | `--model` | `-m` | str | required* | Model identifier (e.g., `qwen3:8b`, `gpt-5-mini`) |
 | `--max-samples` | `-n` | int | all | Limit the number of samples evaluated |
-| `--backend` | | choice | `ultron-direct` | `ultron-direct`, `ultron-agent`, `hermes`, `openclaw`, or `terminalbench-native` |
-| `--base-url` | | str | — | OpenAI-compatible endpoint URL (env: `ULTRON_BACKEND_BASE_URL`) |
-| `--api-key` | | str | — | API key for the endpoint (env: `ULTRON_BACKEND_API_KEY`) |
-| `--agent` | | str | — | Agent name for `ultron-agent` backend (e.g., `orchestrator`) |
+| `--backend` | | choice | `ev-direct` | `ev-direct`, `ev-agent`, `hermes`, `openclaw`, or `terminalbench-native` |
+| `--base-url` | | str | — | OpenAI-compatible endpoint URL (env: `EV_BACKEND_BASE_URL`) |
+| `--api-key` | | str | — | API key for the endpoint (env: `EV_BACKEND_API_KEY`) |
+| `--agent` | | str | — | Agent name for `ev-agent` backend (e.g., `orchestrator`) |
 | `--engine` | `-e` | str | auto | Engine key (`ollama`, `vllm`, `cloud`, ...) |
 | `--tools` | | str | `""` | Comma-separated tool names (e.g., `calculator,file_read`) |
 | `--telemetry/--no-telemetry` | | flag | off | Enable telemetry collection during eval |
@@ -278,9 +278,9 @@ uv run ultron eval run -b wildchat -m qwen3:8b --temperature 0.7 -n 100
 
 *Required when `--config` is not provided.
 
-#### Research-only options (`python -m ultron.evals run`)
+#### Research-only options (`python -m ev.evals run`)
 
-The module CLI accepts everything above plus research-grade options that `ultron eval run` does not expose:
+The module CLI accepts everything above plus research-grade options that `ev eval run` does not expose:
 
 | Option | Short | Type | Default | Description |
 |--------|-------|------|---------|-------------|
@@ -295,17 +295,17 @@ The module CLI accepts everything above plus research-grade options that `ultron
 | `--concurrency` | | int | `1` | Parallel query execution (AgenticRunner only) |
 | `--query-timeout` | | float | — | Per-query wall-clock timeout in seconds (AgenticRunner only) |
 
-Note: the module CLI's `--backend` choice covers `ultron-direct`, `ultron-agent`, `hermes`, and `openclaw`; `terminalbench-native` as a backend is available via `ultron eval run` and TOML configs.
+Note: the module CLI's `--backend` choice covers `ev-direct`, `ev-agent`, `hermes`, and `openclaw`; `terminalbench-native` as a backend is available via `ev eval run` and TOML configs.
 
 ### Run all benchmarks at once
 
 The `run-all` command (module CLI only) evaluates a single model against **every registered benchmark** sequentially and writes results to an output directory:
 
 ```bash
-uv run python -m ultron.evals run-all -m qwen3:8b
+uv run python -m ev.evals run-all -m qwen3:8b
 
 # With options
-uv run python -m ultron.evals run-all -m gpt-5-mini -n 100 --output-dir results/gpt5mini/
+uv run python -m ev.evals run-all -m gpt-5-mini -n 100 --output-dir results/gpt5mini/
 ```
 
 Output files are written as `{output_dir}/{benchmark}_{model-slug}.jsonl`. The model slug replaces `/` and `:` with `-`, so `qwen3:8b` becomes `qwen3-8b`.
@@ -315,7 +315,7 @@ Output files are written as `{output_dir}/{benchmark}_{model-slug}.jsonl`. The m
 After a run, inspect a JSONL results file:
 
 ```bash
-uv run python -m ultron.evals summarize results/supergpqa_qwen3-8b.jsonl
+uv run python -m ev.evals summarize results/supergpqa_qwen3-8b.jsonl
 ```
 
 Output:
@@ -335,37 +335,37 @@ The module CLI also provides `reparse-judge`, which re-parses stored judge outpu
 
 ### Compare and report
 
-`ultron eval` adds two post-processing commands for result files:
+`ev eval` adds two post-processing commands for result files:
 
 ```bash
 # Side-by-side metric comparison across runs
-uv run ultron eval compare results/supergpqa_qwen3-8b.jsonl results/supergpqa_gpt-5-mini.jsonl
+uv run ev eval compare results/supergpqa_qwen3-8b.jsonl results/supergpqa_gpt-5-mini.jsonl
 
 # Detailed report (accuracy, latency, cost, per-subject breakdown) for one run
-uv run ultron eval report results/supergpqa_qwen3-8b.jsonl
+uv run ev eval report results/supergpqa_qwen3-8b.jsonl
 ```
 
 ---
 
 ## Evaluating an Already-Running Endpoint
 
-If you already have an OpenAI-compatible server running — `ultron serve`, vLLM, SGLang, llama.cpp's server, or a hosted endpoint — point an eval directly at it with `--base-url` and `--api-key`:
+If you already have an OpenAI-compatible server running — `ev serve`, vLLM, SGLang, llama.cpp's server, or a hosted endpoint — point an eval directly at it with `--base-url` and `--api-key`:
 
 ```bash
 # A vLLM server is already serving Qwen/Qwen3-8B on a GPU node:
 #   vllm serve Qwen/Qwen3-8B --port 8000
-uv run ultron eval run -b supergpqa -m Qwen/Qwen3-8B \
+uv run ev eval run -b supergpqa -m Qwen/Qwen3-8B \
     --base-url http://gpu-node:8000/v1 \
     --api-key local-key \
     -n 50
 ```
 
-The `-m` value must match a model id the server reports at `GET /v1/models`. Both flags fall back to the `ULTRON_BACKEND_BASE_URL` and `ULTRON_BACKEND_API_KEY` environment variables, so CI jobs can set them once:
+The `-m` value must match a model id the server reports at `GET /v1/models`. Both flags fall back to the `EV_BACKEND_BASE_URL` and `EV_BACKEND_API_KEY` environment variables, so CI jobs can set them once:
 
 ```bash
-export ULTRON_BACKEND_BASE_URL=http://gpu-node:8000/v1
-export ULTRON_BACKEND_API_KEY=local-key
-uv run ultron eval run -b gaia -m Qwen/Qwen3-8B --backend ultron-agent -n 25
+export EV_BACKEND_BASE_URL=http://gpu-node:8000/v1
+export EV_BACKEND_API_KEY=local-key
+uv run ev eval run -b gaia -m Qwen/Qwen3-8B --backend ev-agent -n 25
 ```
 
 For the external `hermes` and `openclaw` backends these values are **required** (the foreign frameworks need an endpoint to send model calls to).
@@ -374,7 +374,7 @@ For the external `hermes` and `openclaw` backends these values are **required** 
     The vLLM engine also honors the `VLLM_HOST` environment variable (default `http://localhost:8000`):
 
     ```bash
-    VLLM_HOST=http://gpu-node:8000 uv run python -m ultron.evals run \
+    VLLM_HOST=http://gpu-node:8000 uv run python -m ev.evals run \
         -b supergpqa -m Qwen/Qwen3-8B -e vllm -n 50
     ```
 
@@ -389,7 +389,7 @@ For research workflows that compare multiple models across multiple benchmarks, 
 ### Running from a config
 
 ```bash
-uv run ultron eval run --config src/ultron/evals/configs/full-suite.toml
+uv run ev eval run --config src/ev/evals/configs/full-suite.toml
 ```
 
 When `--config` is provided, the `-b`/`--benchmark` and `-m`/`--model` options are not required. All settings come from the config file. The CLI expands the matrix, prints a progress table, and writes results to the configured `output_dir`.
@@ -398,7 +398,7 @@ When `--config` is provided, the `-b`/`--benchmark` and `-m`/`--model` options a
 
 A config file has six sections: `[meta]`, `[defaults]`, `[judge]`, `[run]`, `[[models]]`, and `[[benchmarks]]`. Only `[[models]]` and `[[benchmarks]]` are required — all other sections are optional and fall back to built-in defaults.
 
-```toml title="src/ultron/evals/configs/full-suite.toml"
+```toml title="src/ev/evals/configs/full-suite.toml"
 # Suite-level metadata (optional)
 [meta]
 name = "full-suite-v1"
@@ -442,13 +442,13 @@ temperature = 0.1
 
 [[benchmarks]]
 name = "supergpqa"
-backend = "ultron-direct"
+backend = "ev-direct"
 max_samples = 200
 split = "train"
 
 [[benchmarks]]
 name = "gaia"
-backend = "ultron-agent"
+backend = "ev-agent"
 agent = "orchestrator"
 tools = ["file_read", "calculator"]
 max_samples = 50
@@ -456,12 +456,12 @@ judge_model = "claude-sonnet-4-20250514"  # override judge for this benchmark
 
 [[benchmarks]]
 name = "frames"
-backend = "ultron-direct"
+backend = "ev-direct"
 max_samples = 100
 
 [[benchmarks]]
 name = "wildchat"
-backend = "ultron-direct"
+backend = "ev-direct"
 max_samples = 150
 temperature = 0.7   # override temperature for this benchmark
 ```
@@ -482,7 +482,7 @@ For example, `temperature` is resolved as: use `[defaults].temperature` (0.0), t
 
 A config requires only one `[[models]]` and one `[[benchmarks]]` entry:
 
-```toml title="src/ultron/evals/configs/minimal.toml"
+```toml title="src/ev/evals/configs/minimal.toml"
 [[models]]
 name = "qwen3:8b"
 
@@ -494,7 +494,7 @@ This runs SuperGPQA against qwen3:8b with all default settings. Use this as a st
 
 ### Single-run config with full options
 
-```toml title="src/ultron/evals/configs/single-run.toml"
+```toml title="src/ev/evals/configs/single-run.toml"
 [meta]
 name = "single-run-example"
 description = "Evaluate SuperGPQA with a single model and full configuration"
@@ -521,7 +521,7 @@ max_tokens = 4096
 
 [[benchmarks]]
 name = "supergpqa"
-backend = "ultron-direct"
+backend = "ev-direct"
 max_samples = 100
 split = "train"
 ```
@@ -586,8 +586,8 @@ Endpoint settings for the `hermes` and `openclaw` backends. Environment variable
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `base_url` | str | `None` | OpenAI-compatible endpoint URL (env: `ULTRON_BACKEND_BASE_URL`) |
-| `api_key` | str | `None` | API key for the endpoint (env: `ULTRON_BACKEND_API_KEY`) |
+| `base_url` | str | `None` | OpenAI-compatible endpoint URL (env: `EV_BACKEND_BASE_URL`) |
+| `api_key` | str | `None` | API key for the endpoint (env: `EV_BACKEND_API_KEY`) |
 
 ### `[[models]]`
 
@@ -612,14 +612,14 @@ One block per benchmark. The `name` field is required.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `name` | str | required | Any registered benchmark key (see `uv run python -m ultron.evals list`) |
-| `backend` | str | `"ultron-direct"` | `ultron-direct`, `ultron-agent`, `hermes`, `openclaw`, or `terminalbench-native` |
+| `name` | str | required | Any registered benchmark key (see `uv run python -m ev.evals list`) |
+| `backend` | str | `"ev-direct"` | `ev-direct`, `ev-agent`, `hermes`, `openclaw`, or `terminalbench-native` |
 | `max_samples` | int | `None` | Limit number of samples; `None` evaluates the full dataset |
 | `split` | str | `None` | Override the default dataset split |
 | `subset` | str | `None` | Dataset subset/variant (benchmark-specific) |
 | `record_ids` | list[str] | `None` | Evaluate only these record ids |
-| `agent` | str | `None` | Agent name for `ultron-agent` backend (e.g., `"orchestrator"`) |
-| `tools` | list[str] | `[]` | Tool names for `ultron-agent` backend |
+| `agent` | str | `None` | Agent name for `ev-agent` backend (e.g., `"orchestrator"`) |
+| `tools` | list[str] | `[]` | Tool names for `ev-agent` backend |
 | `judge_model` | str | `None` | Override `[judge].model` for this benchmark only |
 | `temperature` | float | `None` | Override temperature for this benchmark (highest precedence) |
 | `max_tokens` | int | `None` | Override max tokens for this benchmark (highest precedence) |
@@ -639,7 +639,7 @@ Each line is a JSON object with the following fields:
   "record_id": "supergpqa-42",
   "benchmark": "supergpqa",
   "model": "qwen3:8b",
-  "backend": "ultron-direct",
+  "backend": "ev-direct",
   "model_answer": "The answer is C because...",
   "is_correct": true,
   "score": 1.0,
@@ -694,7 +694,7 @@ After all samples complete, a summary file is written alongside the JSONL at `{o
 {
   "benchmark": "supergpqa",
   "category": "reasoning",
-  "backend": "ultron-direct",
+  "backend": "ev-direct",
   "model": "qwen3:8b",
   "total_samples": 200,
   "scored_samples": 198,
@@ -793,7 +793,7 @@ The `EvalRunner` processes samples concurrently using a `ThreadPoolExecutor`. Re
 
 ```bash
 # Use more workers for faster evaluation (if the engine supports concurrent requests)
-uv run python -m ultron.evals run -b supergpqa -m qwen3:8b -w 8 -n 500
+uv run python -m ev.evals run -b supergpqa -m qwen3:8b -w 8 -n 500
 ```
 
 !!! warning "Worker count and engine load"
@@ -805,6 +805,6 @@ uv run python -m ultron.evals run -b supergpqa -m qwen3:8b -w 8 -n 500
 
 - [Benchmarks](benchmarks.md) — Measure inference engine latency and throughput
 - [Telemetry & Traces](telemetry.md) — Record and analyze inference metrics from production use
-- [Agents](agents.md) — Configure the `OrchestratorAgent` used by `ultron-agent` backend
+- [Agents](agents.md) — Configure the `OrchestratorAgent` used by `ev-agent` backend
 - [Tools](tools.md) — Available tools for agent-backed evaluations
-- [Python SDK](python-sdk.md) — Programmatic access to Ultron inference and agents
+- [Python SDK](python-sdk.md) — Programmatic access to EV inference and agents

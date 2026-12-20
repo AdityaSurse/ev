@@ -7,9 +7,9 @@ Manual testing scenarios for persistent agents in the CLI and desktop app.
 | Prerequisite | Command / Check |
 |---|---|
 | Ollama running with model | `ollama list` shows `qwen3:8b` |
-| Ultron initialized | `uv run ultron doctor` all green |
+| EV initialized | `uv run ev doctor` all green |
 | Rust extension built | `uv run maturin develop -m rust/crates/ultron-python/Cargo.toml` |
-| Desktop app running | `uv run ultron serve` + `cd frontend && npm run dev` |
+| Desktop app running | `uv run ev serve` + `cd frontend && npm run dev` |
 | Slack credentials | `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` set, bot invited to test channel |
 | Gmail credentials | OAuth credentials.json downloaded, token generated |
 | Twitter credentials | All 5 env vars set (bearer + OAuth 1.0a) |
@@ -21,18 +21,18 @@ Manual testing scenarios for persistent agents in the CLI and desktop app.
 
 | # | Scenario | Steps | Expected Result | Pass |
 |---|----------|-------|-----------------|------|
-| 1 | Template launch | `ultron agents launch`, pick research_monitor | Agent created, config printed with curated tools | [ ] |
-| 2 | Manual run | `ultron agents run <id>` | Output shows reasoning + tool calls, status -> idle | [ ] |
-| 3 | Immediate ask | `ultron agents ask <id> "summarize recent AI news"` | Synchronous response in terminal | [ ] |
-| 4 | Queued instruct | `ultron agents instruct <id> "focus on diffusion"`, then `ultron agents run <id>` | Queued -> delivered, response in `ultron agents messages <id>` | [ ] |
-| 5 | Status check | `ultron agents status` after 3+ runs | total_runs, total_cost, last_run_at populated | [ ] |
-| 6 | Pause/resume | `ultron agents pause <id>`, verify skipped, `ultron agents resume <id>`, verify fires | Status toggles correctly | [ ] |
-| 7 | Daemon scheduling | `ultron agents daemon` with interval agent (60s) | 3+ ticks fire on schedule, memory accumulates | [ ] |
+| 1 | Template launch | `ev agents launch`, pick research_monitor | Agent created, config printed with curated tools | [ ] |
+| 2 | Manual run | `ev agents run <id>` | Output shows reasoning + tool calls, status -> idle | [ ] |
+| 3 | Immediate ask | `ev agents ask <id> "summarize recent AI news"` | Synchronous response in terminal | [ ] |
+| 4 | Queued instruct | `ev agents instruct <id> "focus on diffusion"`, then `ev agents run <id>` | Queued -> delivered, response in `ev agents messages <id>` | [ ] |
+| 5 | Status check | `ev agents status` after 3+ runs | total_runs, total_cost, last_run_at populated | [ ] |
+| 6 | Pause/resume | `ev agents pause <id>`, verify skipped, `ev agents resume <id>`, verify fires | Status toggles correctly | [ ] |
+| 7 | Daemon scheduling | `ev agents daemon` with interval agent (60s) | 3+ ticks fire on schedule, memory accumulates | [ ] |
 | 8 | Budget exhaustion | Set max_cost=0.001, run until exceeded | Status becomes budget_exceeded | [ ] |
-| 9 | Error recovery | Kill Ollama mid-tick, then `ultron agents recover <id>` | Error -> recover -> idle with checkpoint | [ ] |
-| 10 | Channel binding | `ultron agents bind <id> --slack #test`, run tick | Agent sends to Slack | [ ] |
+| 9 | Error recovery | Kill Ollama mid-tick, then `ev agents recover <id>` | Error -> recover -> idle with checkpoint | [ ] |
+| 10 | Channel binding | `ev agents bind <id> --slack #test`, run tick | Agent sends to Slack | [ ] |
 | 11 | Multi-agent | Launch 3 agents, different intervals, run daemon | All fire independently | [ ] |
-| 12 | Template tools | Create from each template, `ultron agents info <id>` | All curated default tools listed | [ ] |
+| 12 | Template tools | Create from each template, `ev agents info <id>` | All curated default tools listed | [ ] |
 
 ## Desktop App Scenarios
 

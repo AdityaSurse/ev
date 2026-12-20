@@ -5,16 +5,16 @@ from __future__ import annotations
 import uuid
 from typing import Any, Dict, List, Optional
 
-from ultron.core.events import EventBus, EventType
-from ultron.core.types import Message, Role
-from ultron.memory.store import (
+from ev.core.events import EventBus, EventType
+from ev.core.types import Message, Role
+from ev.memory.store import (
     TRUST_AUTO,
     TRUST_TRUSTED,
     TRUST_UNTRUSTED,
     Fact,
 )
-from ultron.tools.storage._stubs import MemoryBackend, RetrievalResult
-from ultron.tools.storage.context import (
+from ev.tools.storage._stubs import MemoryBackend, RetrievalResult
+from ev.tools.storage.context import (
     ContextConfig,
     build_context_message,
     format_context,
@@ -241,7 +241,7 @@ def test_inject_context_prioritizes_newest_facts_within_token_budget():
 
 def test_inject_context_merges_with_existing_system_message():
     messages = [
-        Message(role=Role.SYSTEM, content="You are Ultron."),
+        Message(role=Role.SYSTEM, content="You are EV."),
         Message(role=Role.USER, content="What is my favorite color?"),
     ]
     facts = [Fact(text="The user's favorite color is blue")]
@@ -250,9 +250,9 @@ def test_inject_context_merges_with_existing_system_message():
 
     system_messages = [m for m in augmented if m.role == Role.SYSTEM]
     assert len(system_messages) == 1
-    assert "You are Ultron." in system_messages[0].content
+    assert "You are EV." in system_messages[0].content
     assert "favorite color is blue" in system_messages[0].content
-    assert messages[0].content == "You are Ultron."
+    assert messages[0].content == "You are EV."
 
 
 def test_inject_context_collapses_multiple_system_messages():
@@ -359,7 +359,7 @@ def test_inject_context_publishes_event():
     backend = _FakeMemory(results)
     messages = [Message(role=Role.USER, content="hello")]
 
-    import ultron.tools.storage.context as mod
+    import ev.tools.storage.context as mod
 
     original = mod.get_event_bus
     mod.get_event_bus = lambda: bus

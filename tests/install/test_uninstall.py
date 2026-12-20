@@ -18,7 +18,7 @@ def _run_uninstaller(
     openjarvis_home: Path | None = None,
     user_home: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    script = Path(__file__).parents[2] / "scripts" / "install" / "ultron-uninstall.sh"
+    script = Path(__file__).parents[2] / "scripts" / "install" / "ev-uninstall.sh"
     fake_home = user_home or tmp_path / "home"
     fake_home.mkdir(parents=True, exist_ok=True)
     data_home = openjarvis_home or fake_home / ".openjarvis"
@@ -51,7 +51,7 @@ def _populate_install(tmp_path: Path) -> tuple[Path, Path]:
     (data_home / "connectors" / "oauth.json").write_text("{}", encoding="utf-8")
     shim_dir = fake_home / ".local" / "bin"
     shim_dir.mkdir(parents=True)
-    shim = shim_dir / "ultron"
+    shim = shim_dir / "ev"
     shim.write_text("shim", encoding="utf-8")
     return data_home, shim
 

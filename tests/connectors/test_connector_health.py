@@ -10,20 +10,20 @@ import pytest
 
 # All connectors that should be testable without credentials
 _LOCAL_CONNECTORS = [
-    ("apple_notes", "ultron.connectors.apple_notes", "AppleNotesConnector"),
-    ("imessage", "ultron.connectors.imessage", "IMessageConnector"),
+    ("apple_notes", "ev.connectors.apple_notes", "AppleNotesConnector"),
+    ("imessage", "ev.connectors.imessage", "IMessageConnector"),
 ]
 
 _TOKEN_CONNECTORS = [
-    ("gmail_imap", "ultron.connectors.gmail_imap", "GmailIMAPConnector"),
-    ("outlook", "ultron.connectors.outlook", "OutlookConnector"),
-    ("slack", "ultron.connectors.slack_connector", "SlackConnector"),
-    ("notion", "ultron.connectors.notion", "NotionConnector"),
-    ("granola", "ultron.connectors.granola", "GranolaConnector"),
-    ("gdrive", "ultron.connectors.gdrive", "GDriveConnector"),
-    ("gcalendar", "ultron.connectors.gcalendar", "GCalendarConnector"),
-    ("gcontacts", "ultron.connectors.gcontacts", "GContactsConnector"),
-    ("dropbox", "ultron.connectors.dropbox", "DropboxConnector"),
+    ("gmail_imap", "ev.connectors.gmail_imap", "GmailIMAPConnector"),
+    ("outlook", "ev.connectors.outlook", "OutlookConnector"),
+    ("slack", "ev.connectors.slack_connector", "SlackConnector"),
+    ("notion", "ev.connectors.notion", "NotionConnector"),
+    ("granola", "ev.connectors.granola", "GranolaConnector"),
+    ("gdrive", "ev.connectors.gdrive", "GDriveConnector"),
+    ("gcalendar", "ev.connectors.gcalendar", "GCalendarConnector"),
+    ("gcontacts", "ev.connectors.gcontacts", "GContactsConnector"),
+    ("dropbox", "ev.connectors.dropbox", "DropboxConnector"),
 ]
 
 _ALL_CONNECTORS = _LOCAL_CONNECTORS + _TOKEN_CONNECTORS
@@ -124,8 +124,8 @@ def test_knowledge_store_has_data() -> None:
 
     Skips if the DB is missing or has no indexed rows (fresh install / empty store).
     """
-    from ultron.connectors.store import KnowledgeStore
-    from ultron.core.config import DEFAULT_CONFIG_DIR
+    from ev.connectors.store import KnowledgeStore
+    from ev.core.config import DEFAULT_CONFIG_DIR
 
     db_path = DEFAULT_CONFIG_DIR / "knowledge.db"
     if not db_path.exists():
@@ -152,8 +152,8 @@ def test_knowledge_store_sources_have_chunks() -> None:
 
     Skips if the DB is missing or empty (same as test_knowledge_store_has_data).
     """
-    from ultron.connectors.store import KnowledgeStore
-    from ultron.core.config import DEFAULT_CONFIG_DIR
+    from ev.connectors.store import KnowledgeStore
+    from ev.core.config import DEFAULT_CONFIG_DIR
 
     db_path = DEFAULT_CONFIG_DIR / "knowledge.db"
     if not db_path.exists():

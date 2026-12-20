@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 import httpx
 
-from ultron.core import open_browser
+from ev.core import open_browser
 
 CONFIG_DIR = Path.home() / ".openjarvis" / "connectors"
 CONFIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -339,7 +339,7 @@ def do_spotify() -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Run OAuth flows for Ultron connectors"
+        description="Run OAuth flows for EV connectors"
     )
     parser.add_argument("--google", action="store_true", help="Only Google")
     parser.add_argument("--strava", action="store_true", help="Only Strava")

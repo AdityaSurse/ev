@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, AsyncIterator, Dict, List
 
-from ultron.engine._stubs import InferenceEngine
+from ev.engine._stubs import InferenceEngine
 
 
 class FakeEngine(InferenceEngine):

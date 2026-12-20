@@ -1,5 +1,5 @@
 /**
- * Ultron's v3 neural orb, drawn live with WebGL2.
+ * EV's v3 neural orb, drawn live with WebGL2.
  *
  * One red dust cloud of ~100k grains that kneads when idle, folds into curling
  * sheets as it thinks harder, locks into two counter-rotating rings while a
@@ -35,7 +35,7 @@ export type OrbFrame = {
   params: Float32Array;
   /** seconds since the current state began (synapses settle after a change) */
   stateAge: number;
-  /** Ultron's voice level while speaking, 0..1 */
+  /** EV's voice level while speaking, 0..1 */
   amp: number;
   /** the user's voice level while listening, 0..1 */
   listen: number;
@@ -162,7 +162,7 @@ void main() {
   float solid = 1.0 - 0.65 * T;
   float w = (0.05 + 0.75 * pow(lit, 1.4) * solid + 0.35 * depth * depth * (1.0 - solid)) * (0.55 + 0.45 * pbright);
   w *= (1.0 - 0.55 * lag * T) * uBright * (1.0 + 0.5 * uAmp + 0.35 * uHeat) * 0.62;
-  // amber swirl through the core as Ultron works, or a flush over the whole surface
+  // amber swirl through the core as EV works, or a flush over the whole surface
   float en = uEnergy * (1.0 + 0.8 * uAmp);
   float r_ = length(P.xy), a_ = atan(P.y, P.x);
   float arms = 0.5 + 0.5 * cos(2.0 * a_ + 5.5 * r_ - TAU * uSwirl + 0.8 * sin(3.0 * r_ - th));
@@ -338,7 +338,7 @@ export function hueAngle(hex: string): number {
   const q = 0.211 * r - 0.523 * g + 0.312 * b;
   return Math.atan2(q, i);
 }
-const ULTRON_RED_HUE = hueAngle('#ff2a1f');
+const EV_RED_HUE = hueAngle('#ff2a1f');
 
 type Target = { fb: WebGLFramebuffer; tex: WebGLTexture; w: number; h: number };
 
@@ -459,7 +459,7 @@ export class NeuralOrb {
       const gl = open(canvas);
       return gl ? new NeuralOrb(canvas, gl, grains) : null;
     } catch (e) {
-      console.warn('[ultron] neural orb unavailable:', (e as Error).message);
+      console.warn('[ev] neural orb unavailable:', (e as Error).message);
       return null;
     }
   }
@@ -708,7 +708,7 @@ export class NeuralOrb {
     bind(0, acc, 'uA');
     bind(1, halfBlur, 'uM');
     bind(2, quarterBlur, 'uW');
-    const turn = hueAngle(f.accent) - ULTRON_RED_HUE;
+    const turn = hueAngle(f.accent) - EV_RED_HUE;
     const isRed = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < 0.05;
     this.set(cp, {
       uRes: [S, S], uC: [C, C], uR: R, uSC: SC, uHeat: heat, uBreathe: breathe, uAmp: amp,

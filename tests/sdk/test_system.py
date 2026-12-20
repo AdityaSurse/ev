@@ -7,15 +7,15 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ultron.core.config import UltronConfig
-from ultron.core.events import EventBus
-from ultron.system import SystemBuilder, UltronSystem
+from ev.core.config import EvConfig
+from ev.core.events import EventBus
+from ev.system import SystemBuilder, EvSystem
 
 
-class TestUltronSystem:
+class TestEvSystem:
     def test_new_fields_do_not_shift_existing_positional_arguments(self):
         """Adding mcp_tools must not reinterpret legacy positional calls."""
-        config = UltronConfig()
+        config = EvConfig()
         bus = EventBus()
         engine = MagicMock()
         agent = MagicMock()
@@ -23,7 +23,7 @@ class TestUltronSystem:
         tool_executor = MagicMock()
         memory_backend = MagicMock()
 
-        system = UltronSystem(
+        system = EvSystem(
             config,
             bus,
             engine,
@@ -42,19 +42,19 @@ class TestUltronSystem:
         assert system.mcp_tools == []
 
     def test_rate_limiter_is_after_all_preexisting_positional_fields(self):
-        field_names = [field.name for field in fields(UltronSystem)]
+        field_names = [field.name for field in fields(EvSystem)]
         assert field_names[-2:] == ["mcp_tools", "rate_limiter"]
 
         legacy_values = [object() for _ in field_names[:-1]]
-        system = UltronSystem(*legacy_values)
+        system = EvSystem(*legacy_values)
 
         assert system.mcp_tools is legacy_values[-1]
         assert system.rate_limiter is None
 
     def test_system_orchestrator_wires_direct_agent_security(self):
-        from ultron.agents._stubs import AgentContext, AgentResult, BaseAgent
-        from ultron.core.registry import AgentRegistry
-        from ultron.security.capabilities import CapabilityPolicy
+        from ev.agents._stubs import AgentContext, AgentResult, BaseAgent
+        from ev.core.registry import AgentRegistry
+        from ev.security.capabilities import CapabilityPolicy
 
         class _Limiter:
             def __init__(self):
@@ -76,9 +76,9 @@ class TestUltronSystem:
         policy.grant("_default", "code:execute")
         policy.deny("system-direct", "code:execute")
         limiter = _Limiter()
-        config = UltronConfig()
+        config = EvConfig()
         config.agent.context_from_memory = False
-        system = UltronSystem(
+        system = EvSystem(
             config=config,
             bus=EventBus(record_history=True),
             engine=MagicMock(),
@@ -99,8 +99,8 @@ class TestUltronSystem:
             "content": "Hello!",
             "usage": {"prompt_tokens": 5, "completion_tokens": 3},
         }
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -117,8 +117,8 @@ class TestUltronSystem:
             "content": "OK",
             "usage": {"prompt_tokens": 10, "completion_tokens": 5},
         }
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -134,8 +134,8 @@ class TestUltronSystem:
             "content": "Direct response",
             "usage": {},
         }
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -153,8 +153,8 @@ class TestUltronSystem:
             "content": "Direct response",
             "usage": {},
         }
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -166,8 +166,8 @@ class TestUltronSystem:
 
     def test_ask_with_agent_override(self):
         """Passing agent= param should use that agent even if system has a default."""
-        from ultron.agents._stubs import AgentResult
-        from ultron.core.registry import AgentRegistry
+        from ev.agents._stubs import AgentResult
+        from ev.core.registry import AgentRegistry
 
         class TestAgent:
             agent_id = "test-system-agent"
@@ -183,8 +183,8 @@ class TestUltronSystem:
             AgentRegistry.register_value("test-system-agent", TestAgent)
 
         engine = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -197,8 +197,8 @@ class TestUltronSystem:
     def test_ask_unknown_agent(self):
         """Unknown agent should return an error dict."""
         engine = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -211,8 +211,8 @@ class TestUltronSystem:
     def test_ask_passes_temperature_and_max_tokens(self):
         engine = MagicMock()
         engine.generate.return_value = {"content": "OK", "usage": {}}
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -225,8 +225,8 @@ class TestUltronSystem:
 
     def test_close(self):
         engine = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -237,8 +237,8 @@ class TestUltronSystem:
     def test_close_with_telemetry(self):
         engine = MagicMock()
         telem = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -251,8 +251,8 @@ class TestUltronSystem:
     def test_close_with_trace_store(self):
         engine = MagicMock()
         trace = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -264,8 +264,8 @@ class TestUltronSystem:
 
     def test_build_tools_empty(self):
         engine = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -276,8 +276,8 @@ class TestUltronSystem:
 
     def test_build_tools_unknown_tool(self):
         engine = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -289,61 +289,61 @@ class TestUltronSystem:
 
 class TestSystemBuilder:
     def test_builder_fluent_api(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = SystemBuilder(config)
         result = builder.engine("ollama").model("test").agent("simple")
         assert result is builder  # fluent
 
     def test_builder_stores_config(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = SystemBuilder(config)
         assert builder._config is config
 
     def test_builder_engine_setter(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = SystemBuilder(config)
         builder.engine("vllm")
         assert builder._engine_key == "vllm"
 
     def test_builder_model_setter(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = SystemBuilder(config)
         builder.model("my-model")
         assert builder._model == "my-model"
 
     def test_builder_agent_setter(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = SystemBuilder(config)
         builder.agent("orchestrator")
         assert builder._agent_name == "orchestrator"
 
     def test_builder_tools_setter(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = SystemBuilder(config)
         builder.tools(["calculator", "think"])
         assert builder._tool_names == ["calculator", "think"]
 
     def test_builder_telemetry_setter(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = SystemBuilder(config)
         builder.telemetry(False)
         assert builder._telemetry is False
 
     def test_builder_traces_setter(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = SystemBuilder(config)
         builder.traces(True)
         assert builder._traces is True
 
     def test_builder_event_bus_setter(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = SystemBuilder(config)
         bus = EventBus()
         builder.event_bus(bus)
         assert builder._bus is bus
 
     def test_builder_chaining(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = (
             SystemBuilder(config)
             .engine("ollama")
@@ -361,41 +361,41 @@ class TestSystemBuilder:
         assert builder._traces is False
 
     def test_import_works(self):
-        from ultron.system import SystemBuilder, UltronSystem
+        from ev.system import SystemBuilder, EvSystem
 
-        assert UltronSystem is not None
+        assert EvSystem is not None
         assert SystemBuilder is not None
 
     def test_builder_default_config(self):
         """SystemBuilder with no config should load defaults."""
         builder = SystemBuilder()
         assert builder._config is not None
-        assert isinstance(builder._config, UltronConfig)
+        assert isinstance(builder._config, EvConfig)
 
     def test_builder_build_raises_without_engine(self):
         """build() should raise RuntimeError when no engine is available."""
-        config = UltronConfig()
+        config = EvConfig()
         # Use a nonsense engine key to ensure no engine is found
         builder = SystemBuilder(config).engine("nonexistent_engine_xyz_123")
         with pytest.raises(RuntimeError, match="No inference engine"):
             builder.build()
 
     def test_builder_sandbox_setter(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = SystemBuilder(config)
         result = builder.sandbox(True)
         assert result is builder  # fluent
         assert builder._sandbox is True
 
     def test_builder_scheduler_setter(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = SystemBuilder(config)
         result = builder.scheduler(True)
         assert result is builder  # fluent
         assert builder._scheduler is True
 
     def test_builder_sandbox_scheduler_chaining(self):
-        config = UltronConfig()
+        config = EvConfig()
         builder = (
             SystemBuilder(config)
             .engine("ollama")
@@ -409,7 +409,7 @@ class TestSystemBuilder:
 
 
 class TestSystemBuilderEngineInstance:
-    """Explicit engine injection (ultron eval --base-url path)."""
+    """Explicit engine injection (ev eval --base-url path)."""
 
     @staticmethod
     def _fake_engine(healthy: bool = True) -> MagicMock:
@@ -421,7 +421,7 @@ class TestSystemBuilderEngineInstance:
         return engine
 
     def test_engine_instance_is_fluent(self):
-        builder = SystemBuilder(UltronConfig())
+        builder = SystemBuilder(EvConfig())
         engine = self._fake_engine()
         result = builder.engine_instance(engine, key="my-endpoint")
         assert result is builder
@@ -429,7 +429,7 @@ class TestSystemBuilderEngineInstance:
         assert builder._engine_instance_key == "my-endpoint"
 
     def test_resolve_engine_returns_injected_instance(self):
-        config = UltronConfig()
+        config = EvConfig()
         engine = self._fake_engine(healthy=True)
         builder = SystemBuilder(config).engine_instance(engine, key="endpoint")
         resolved_engine, resolved_key = builder._resolve_engine(config)
@@ -437,7 +437,7 @@ class TestSystemBuilderEngineInstance:
         assert resolved_key == "endpoint"
 
     def test_unhealthy_injected_instance_raises_naming_host(self):
-        config = UltronConfig()
+        config = EvConfig()
         engine = self._fake_engine(healthy=False)
         builder = SystemBuilder(config).engine_instance(engine, key="endpoint")
         with pytest.raises(RuntimeError, match=r"http://127\.0\.0\.1:18999"):
@@ -446,19 +446,19 @@ class TestSystemBuilderEngineInstance:
     def test_unhealthy_injected_instance_never_consults_discovery(self):
         """The observed failure mode: an explicit endpoint must NOT be
         silently replaced by whatever other engine discovery finds."""
-        config = UltronConfig()
+        config = EvConfig()
         engine = self._fake_engine(healthy=False)
         builder = SystemBuilder(config).engine_instance(engine)
-        with patch("ultron.engine._discovery.get_engine") as mock_get_engine:
+        with patch("ev.engine._discovery.get_engine") as mock_get_engine:
             with pytest.raises(RuntimeError, match="Refusing to fall back"):
                 builder._resolve_engine(config)
         mock_get_engine.assert_not_called()
 
     def test_healthy_injected_instance_never_consults_discovery(self):
-        config = UltronConfig()
+        config = EvConfig()
         engine = self._fake_engine(healthy=True)
         builder = SystemBuilder(config).engine_instance(engine, key="endpoint")
-        with patch("ultron.engine._discovery.get_engine") as mock_get_engine:
+        with patch("ev.engine._discovery.get_engine") as mock_get_engine:
             resolved_engine, _ = builder._resolve_engine(config)
         assert resolved_engine is engine
         mock_get_engine.assert_not_called()
@@ -466,7 +466,7 @@ class TestSystemBuilderEngineInstance:
     def test_build_wires_injected_engine(self):
         """build() must use the injected engine (possibly behind security
         wrappers) instead of running discovery."""
-        config = UltronConfig()
+        config = EvConfig()
         engine = self._fake_engine(healthy=True)
         engine.list_models.return_value = ["stub-model"]
         builder = (
@@ -487,12 +487,12 @@ class TestSystemBuilderEngineInstance:
             system.close()
 
 
-class TestUltronSystemClose:
+class TestEvSystemClose:
     def test_close_with_scheduler_store(self):
         engine = MagicMock()
         sched_store = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -505,8 +505,8 @@ class TestUltronSystemClose:
     def test_close_with_scheduler(self):
         engine = MagicMock()
         scheduler = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -519,8 +519,8 @@ class TestUltronSystemClose:
     def test_close_with_memory_backend(self):
         engine = MagicMock()
         mem = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -533,8 +533,8 @@ class TestUltronSystemClose:
     def test_close_with_session_store(self):
         engine = MagicMock()
         sess = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -547,8 +547,8 @@ class TestUltronSystemClose:
     def test_close_with_workflow_engine(self):
         engine = MagicMock()
         wf = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -560,8 +560,8 @@ class TestUltronSystemClose:
 
     def test_system_fields_default_none(self):
         engine = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -574,8 +574,8 @@ class TestUltronSystemClose:
     def test_close_with_agent_scheduler(self):
         engine = MagicMock()
         agent_scheduler = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",
@@ -587,8 +587,8 @@ class TestUltronSystemClose:
 
     def test_system_agent_fields_default_none(self):
         engine = MagicMock()
-        system = UltronSystem(
-            config=UltronConfig(),
+        system = EvSystem(
+            config=EvConfig(),
             bus=EventBus(),
             engine=engine,
             engine_key="mock",

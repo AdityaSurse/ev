@@ -6,14 +6,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ultron.bench.latency import LatencyBenchmark
-from ultron.core.registry import BenchmarkRegistry
+from ev.bench.latency import LatencyBenchmark
+from ev.core.registry import BenchmarkRegistry
 
 
 @pytest.fixture(autouse=True)
 def _register_latency():
     """Re-register latency benchmark after registry clear."""
-    from ultron.bench.latency import ensure_registered
+    from ev.bench.latency import ensure_registered
 
     ensure_registered()
 
@@ -80,7 +80,7 @@ class TestLatencyBenchmark:
         assert result.metrics == {}
 
     def test_ensure_registered(self):
-        from ultron.bench.latency import ensure_registered
+        from ev.bench.latency import ensure_registered
 
         ensure_registered()  # should not raise
         assert BenchmarkRegistry.contains("latency")

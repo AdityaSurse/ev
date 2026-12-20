@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from ultron.agents.digest_store import DigestArtifact, DigestStore
+from ev.agents.digest_store import DigestArtifact, DigestStore
 
 
 def test_store_and_retrieve(tmp_path):
@@ -18,7 +18,7 @@ def test_store_and_retrieve(tmp_path):
         sources_used=["gmail", "gcalendar"],
         generated_at=datetime(2026, 4, 1, 6, 0, 0),
         model_used="claude-sonnet-4-6",
-        voice_used="ultron-v1",
+        voice_used="ev-v1",
     )
 
     store.save(artifact)
@@ -28,7 +28,7 @@ def test_store_and_retrieve(tmp_path):
     assert retrieved.text == "Good morning sir."
     assert retrieved.sections["messages"] == "You have 3 emails."
     assert retrieved.sources_used == ["gmail", "gcalendar"]
-    assert retrieved.voice_used == "ultron-v1"
+    assert retrieved.voice_used == "ev-v1"
 
     store.close()
 
@@ -42,7 +42,7 @@ def test_get_today(tmp_path):
         sources_used=["gmail"],
         generated_at=datetime.now(tz=__import__("datetime").timezone.utc),
         model_used="test-model",
-        voice_used="ultron",
+        voice_used="ev",
     )
     store.save(artifact)
     today = store.get_today(timezone_name="UTC")
@@ -68,7 +68,7 @@ def test_history(tmp_path):
                 sources_used=[],
                 generated_at=datetime(2026, 4, 1 + i, 6, 0, 0),
                 model_used="test",
-                voice_used="ultron",
+                voice_used="ev",
             )
         )
     history = store.history(limit=2)

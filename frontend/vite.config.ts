@@ -7,7 +7,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // VITE_SUPABASE_ANON_KEY is intentionally NOT required here: a missing key
 // disables the savings leaderboard at runtime (see src/lib/supabase.ts) rather
 // than failing the build, so the package/app stays publishable without it.
-// ultron gui sets the proxy target without exposing an absolute API URL to the
+// ev gui sets the proxy target without exposing an absolute API URL to the
 // browser, so requests stay on Vite's origin even on a custom frontend port.
 const apiTarget = process.env.OPENJARVIS_VITE_PROXY_TARGET
   || process.env.VITE_API_URL
@@ -19,8 +19,8 @@ const omniKey = (process.env.OMNIROUTE_API_KEY || '').trim();
 
 export default defineConfig({
   define: {
-    'import.meta.env.VITE_ULTRON_CLOUD_MODEL': JSON.stringify(
-      process.env.ULTRON_CLOUD_MODEL || process.env.OMNIROUTE_MODEL || 'ultron-free',
+    'import.meta.env.VITE_EV_CLOUD_MODEL': JSON.stringify(
+      process.env.EV_CLOUD_MODEL || process.env.OMNIROUTE_MODEL || 'ev-free',
     ),
   },
   resolve: {
@@ -34,8 +34,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Ultron',
-        short_name: 'Ultron',
+        name: 'EV',
+        short_name: 'EV',
         description: 'On-device AI assistant',
         theme_color: '#161618',
         background_color: '#161618',
@@ -52,7 +52,7 @@ export default defineConfig({
     }),
   ],
   build: {
-    outDir: '../src/ultron/server/static',
+    outDir: '../src/ev/server/static',
     emptyOutDir: true,
     // Preserve the Vite 6 browser baseline for existing desktop webviews.
     target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],

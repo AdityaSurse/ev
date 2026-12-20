@@ -6,9 +6,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from ultron.core.events import EventBus, EventType
-from ultron.security.audit import AuditLogger
-from ultron.security.types import (
+from ev.core.events import EventBus, EventType
+from ev.security.audit import AuditLogger
+from ev.security.types import (
     ScanFinding,
     SecurityEvent,
     SecurityEventType,

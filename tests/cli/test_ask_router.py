@@ -1,4 +1,4 @@
-"""Tests for model resolution fallback chain in ultron ask."""
+"""Tests for model resolution fallback chain in ev ask."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from unittest import mock
 import pytest
 from click.testing import CliRunner
 
-from ultron.cli import cli
-from ultron.core.config import UltronConfig
+from ev.cli import cli
+from ev.core.config import EvConfig
 
-_ask_mod = importlib.import_module("ultron.cli.ask")
+_ask_mod = importlib.import_module("ev.cli.ask")
 
 
 def _mock_engine():
@@ -32,12 +32,12 @@ def _mock_engine():
 def _register_agents():
     """Re-register agents after the conftest registry clear.
 
-    The default ``UltronConfig().agent.default_agent`` is ``"simple"``,
-    so ``ultron ask "..."`` (without ``--agent``) routes through SimpleAgent.
+    The default ``EvConfig().agent.default_agent`` is ``"simple"``,
+    so ``ev ask "..."`` (without ``--agent``) routes through SimpleAgent.
     Without this re-registration, that path raises ``Unknown agent: simple``.
     """
-    from ultron.agents.simple import SimpleAgent
-    from ultron.core.registry import AgentRegistry
+    from ev.agents.simple import SimpleAgent
+    from ev.core.registry import AgentRegistry
 
     if not AgentRegistry.contains("simple"):
         AgentRegistry.register_value("simple", SimpleAgent)
@@ -104,7 +104,7 @@ class TestAskModelResolution:
             mock.patch.object(
                 _ask_mod,
                 "load_config",
-                return_value=UltronConfig(),
+                return_value=EvConfig(),
             ) as mock_config,
         ):
             cfg = mock_config.return_value
@@ -138,7 +138,7 @@ class TestAskModelResolution:
             mock.patch.object(
                 _ask_mod,
                 "load_config",
-                return_value=UltronConfig(),
+                return_value=EvConfig(),
             ) as mock_config,
         ):
             cfg = mock_config.return_value
@@ -172,7 +172,7 @@ class TestAskModelResolution:
             mock.patch.object(
                 _ask_mod,
                 "load_config",
-                return_value=UltronConfig(),
+                return_value=EvConfig(),
             ) as mock_config,
         ):
             cfg = mock_config.return_value
@@ -211,7 +211,7 @@ class TestAskModelResolution:
             mock.patch.object(
                 _ask_mod,
                 "load_config",
-                return_value=UltronConfig(),
+                return_value=EvConfig(),
             ) as mock_config,
         ):
             cfg = mock_config.return_value
@@ -238,7 +238,7 @@ class TestAskModelResolution:
 
     def test_router_selects_small_model_for_simple_query(self) -> None:
         """When routing is enabled, a low complexity query routes to smallest model."""
-        from ultron.intelligence.model_catalog import register_builtin_models
+        from ev.intelligence.model_catalog import register_builtin_models
 
         register_builtin_models()
         engine = _mock_engine()
@@ -258,7 +258,7 @@ class TestAskModelResolution:
             mock.patch.object(
                 _ask_mod,
                 "load_config",
-                return_value=UltronConfig(),
+                return_value=EvConfig(),
             ) as mock_config,
         ):
             cfg = mock_config.return_value
@@ -290,7 +290,7 @@ class TestAskModelResolution:
             mock.patch.object(
                 _ask_mod,
                 "load_config",
-                return_value=UltronConfig(),
+                return_value=EvConfig(),
             ) as mock_config,
         ):
             cfg = mock_config.return_value
@@ -329,7 +329,7 @@ class TestAskModelResolution:
             mock.patch.object(
                 _ask_mod,
                 "load_config",
-                return_value=UltronConfig(),
+                return_value=EvConfig(),
             ) as mock_config,
         ):
             cfg = mock_config.return_value

@@ -1,4 +1,4 @@
-"""Tests for the ultron _bootstrap hidden CLI command."""
+"""Tests for the ev _bootstrap hidden CLI command."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ else:
 
 from click.testing import CliRunner
 
-from ultron.cli import cli
+from ev.cli import cli
 
 
 def test_bootstrap_command_writes_config(

@@ -10,7 +10,7 @@ starlette = pytest.importorskip("starlette")
 from fastapi import FastAPI  # noqa: E402
 from starlette.testclient import TestClient  # noqa: E402
 
-from ultron.server.api_routes import learning_router  # noqa: E402
+from ev.server.api_routes import learning_router  # noqa: E402
 
 
 def _make_app() -> FastAPI:

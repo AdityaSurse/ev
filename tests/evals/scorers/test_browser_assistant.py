@@ -1,7 +1,7 @@
 """Tests for the browser_assistant scorer."""
 
-from ultron.evals.core.types import EvalRecord
-from ultron.evals.scorers.browser_assistant import (
+from ev.evals.core.types import EvalRecord
+from ev.evals.scorers.browser_assistant import (
     BrowserAssistantScorer,
 )
 

@@ -6,11 +6,11 @@ import time
 from pathlib import Path
 from typing import Any, Optional
 
-from ultron.agents._stubs import AgentContext, AgentResult, BaseAgent
-from ultron.core.events import EventBus, EventType
-from ultron.core.types import StepType
-from ultron.traces.collector import TraceCollector
-from ultron.traces.store import TraceStore
+from ev.agents._stubs import AgentContext, AgentResult, BaseAgent
+from ev.core.events import EventBus, EventType
+from ev.core.types import StepType
+from ev.traces.collector import TraceCollector
+from ev.traces.store import TraceStore
 
 
 class _FakeAgent(BaseAgent):
@@ -271,7 +271,7 @@ class _RichToolAgent(BaseAgent):
         context: Optional[AgentContext] = None,
         **kwargs: Any,
     ) -> AgentResult:
-        from ultron.core.types import ToolResult
+        from ev.core.types import ToolResult
 
         # Turn 1: inference with tool call request
         self._bus.publish(

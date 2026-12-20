@@ -1,4 +1,4 @@
-"""Tests for the ``ultron channel`` CLI commands."""
+"""Tests for the ``ev channel`` CLI commands."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ from unittest import mock
 
 from click.testing import CliRunner
 
-from ultron.channels._stubs import ChannelStatus
-from ultron.cli import cli
+from ev.channels._stubs import ChannelStatus
+from ev.cli import cli
 
 
 def _patch_channel(
@@ -25,11 +25,11 @@ def _patch_channel(
     bridge_instance.status.return_value = status_return
 
     config_patch = mock.patch(
-        "ultron.core.config.load_config",
+        "ev.core.config.load_config",
         return_value=cfg,
     )
     get_channel_patch = mock.patch(
-        "ultron.cli.channel_cmd._get_channel",
+        "ev.cli.channel_cmd._get_channel",
         return_value=bridge_instance,
     )
     return config_patch, get_channel_patch, bridge_instance

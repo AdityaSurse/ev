@@ -1,7 +1,7 @@
 """Render the floating widget's orb from the v3 orb (frontend/src/lib/neuralOrb.ts).
 
 Needs the frontend dev server (default http://127.0.0.1:5174) and Playwright + Edge.
-Writes one looping WebP per look to src/ultron/widget_orb/; re-run after orb changes.
+Writes one looping WebP per look to src/ev/widget_orb/; re-run after orb changes.
 
     python scripts/make_widget_orb.py [vite_url]
 """
@@ -15,7 +15,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 VITE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5174"
-OUT = Path(__file__).resolve().parents[1] / "src" / "ultron" / "widget_orb"
+OUT = Path(__file__).resolve().parents[1] / "src" / "ev" / "widget_orb"
 SIZE, RENDER = 192, 480  # stored size (96 px at 200 % scale); drawn larger, then shrunk
 CROP = 0.75
 N, SEAM = 48, 12  # frames per loop; the last SEAM frames fade into the first ones

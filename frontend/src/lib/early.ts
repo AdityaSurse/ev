@@ -1,6 +1,6 @@
 // Sponsorware: a new feature reaches supporters first, then turns free for everyone on its
 // date, by itself (no release needed). Supporters hold a key from a chai, crypto or
-// GitHub Sponsors (see README, "Support Ultron"). The core stays free forever.
+// GitHub Sponsors (see README, "Support EV"). The core stays free forever.
 import { useEffect, useState } from 'react';
 import { checkKey, savedKey, type License } from './license';
 

@@ -3,9 +3,9 @@ requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 [project]
-name = "OpenJarvis"
+name = "ev"
 dynamic = ["version"]
-description = "Ultron — personal AI assistant backend with composable intelligence primitives"
+description = "EV — personal AI assistant backend with composable intelligence primitives"
 readme = "README.md"
 # Upper bound: numpy 2.2.x (pinned transitively via datasets/pandas) ships no
 # cp314 Windows wheel, so under Python 3.14 uv would compile numpy from source
@@ -170,13 +170,13 @@ channel-gmail = [
 ]
 browser = [
     "playwright>=1.40",
-    # Windows UI Automation: lets Ultron find and really click buttons in any
+    # Windows UI Automation: lets EV find and really click buttons in any
     # desktop app (and the browser's own prompts), not just inside web pages.
     "uiautomation>=2.0.20; sys_platform == 'win32'",
 ]
-# Background Ultron desktop app: tray icon, offline "hey Ultron" wake word,
+# Background EV desktop app: tray icon, offline "hey EV" wake word,
 # screenshots for local screen reading, calendar feed, natural voice.
-ultron-desktop = [
+ev-desktop = [
     "pystray>=0.19",
     "pillow>=10.0",
     "openwakeword>=0.6",
@@ -210,7 +210,7 @@ eval-sheets = ["gspread>=6.0", "google-auth>=2.0"]
 mining-pearl-cpu = [
     # Pearl Python packages (py-pearl-mining, miner-base, pearl-gateway) are
     # not on PyPI yet. They are installed at first `mine init` via the
-    # build-from-pin path in src/ultron/mining/_install.py:build_from_pin().
+    # build-from-pin path in src/ev/mining/_install.py:build_from_pin().
     # When Pearl publishes wheels, replace the line below with version pins.
     #
     # The extra remains as a feature-flag namespace so users can run
@@ -228,8 +228,8 @@ docs = [
 
 
 [project.scripts]
-ultron = "ultron.cli:main"
-openjarvis-eval = "ultron.evals.cli:main"
+ev = "ev.cli:main"
+openjarvis-eval = "ev.evals.cli:main"
 
 # Version is derived from git tags by hatch-vcs (see #526). For source/editable
 # checkouts this yields the true `git describe` version (e.g. 1.0.3.dev109+g<sha>)
@@ -251,7 +251,7 @@ git_describe_command = [
 ]
 # Builds without a git checkout (e.g. the `COPY src/ src/` Docker stages, which
 # never include .git) can't run `git describe`. Without a fallback that would
-# hard-fail the build. Mirror the runtime sentinel in src/ultron/__init__.py.
+# hard-fail the build. Mirror the runtime sentinel in src/ev/__init__.py.
 # Such builds can inject the real version via SETUPTOOLS_SCM_PRETEND_VERSION.
 fallback_version = "0.0.0+unknown"
 
@@ -267,23 +267,23 @@ exclude = [
 ]
 # The publishing workflow builds this UI before packaging. Keep its generated
 # files even though the directory is intentionally ignored by Git.
-artifacts = ["/src/ultron/server/static/**"]
+artifacts = ["/src/ev/server/static/**"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ultron"]
-artifacts = ["/src/ultron/server/static/**"]
+packages = ["src/ev"]
+artifacts = ["/src/ev/server/static/**"]
 exclude = [
-    "/src/ultron/agents/claude_code_runner",
+    "/src/ev/agents/claude_code_runner",
 ]
 
 [tool.hatch.build.targets.wheel.force-include]
-"src/ultron/agents/claude_code_runner/index.mjs" = "_node_modules/claude_code_runner/index.mjs"
-"src/ultron/agents/claude_code_runner/package.json" = "_node_modules/claude_code_runner/package.json"
-"src/ultron/channels/whatsapp_baileys_bridge" = "_node_modules/whatsapp_baileys_bridge"
+"src/ev/agents/claude_code_runner/index.mjs" = "_node_modules/claude_code_runner/index.mjs"
+"src/ev/agents/claude_code_runner/package.json" = "_node_modules/claude_code_runner/package.json"
+"src/ev/channels/whatsapp_baileys_bridge" = "_node_modules/whatsapp_baileys_bridge"
 "scripts/install" = "_install_scripts"
-# Starter presets for `ultron init --preset` live outside the package in the
+# Starter presets for `ev init --preset` live outside the package in the
 # source tree; bundle a copy so installed wheels can find them.
-"configs/ultron/examples" = "ultron/presets"
+"configs/ev/examples" = "ev/presets"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -310,24 +310,24 @@ src = ["src", "tests"]
 select = ["E", "F", "I", "W"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/ultron/evals/datasets/*.py" = ["E501"]
-"src/ultron/evals/scorers/*.py" = ["E501"]
+"src/ev/evals/datasets/*.py" = ["E501"]
+"src/ev/evals/scorers/*.py" = ["E501"]
 # hybrid/ is research code with long prompt strings and paradigm-specific
 # config dicts — same relaxation as evals research code above. The ``**`` glob
 # also covers subpackages (e.g. hybrid/skillorchestra/), which the prior
 # ``hybrid/*.py`` glob missed.
-"src/ultron/agents/hybrid/**/*.py" = ["E501"]
+"src/ev/agents/hybrid/**/*.py" = ["E501"]
 # research_loop.py carries long prompt strings too (documented in CLAUDE.md);
 # the ignore was missing here.
-"src/ultron/agents/research_loop.py" = ["E501"]
-# Ultron's assistant modules (voice orb, brain, PC/browser tools) carry long
+"src/ev/agents/research_loop.py" = ["E501"]
+# EV's assistant modules (voice orb, brain, PC/browser tools) carry long
 # prompt strings, regexes and colour tables.
-"src/ultron/ultron_desktop.py" = ["E501"]
-"src/ultron/ultron_voice.py" = ["E501"]
-"src/ultron/server/{ultron_brain,assistant_tools,bugbounty,pc_control,browser_control,desktop_control,ultron_safety,app_tracker}.py" = ["E501"]
-"src/ultron/agents/ultron.py" = ["E501"]
-"src/ultron/channels/telegram.py" = ["E501"]
-"src/ultron/engine/openai_compat_engines.py" = ["E501"]
+"src/ev/ev_desktop.py" = ["E501"]
+"src/ev/ev_voice.py" = ["E501"]
+"src/ev/server/{ev_brain,assistant_tools,bugbounty,pc_control,browser_control,desktop_control,ev_safety,app_tracker}.py" = ["E501"]
+"src/ev/agents/ev.py" = ["E501"]
+"src/ev/channels/telegram.py" = ["E501"]
+"src/ev/engine/openai_compat_engines.py" = ["E501"]
 "tests/analytics/test_{opt_in,preferences}.py" = ["E501"]
 
 [dependency-groups]

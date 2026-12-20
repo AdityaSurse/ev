@@ -12,13 +12,13 @@ from tests.telemetry.energy_test_helpers import (
     assert_close_sets_uninitialized,
     assert_sample_result_basics,
 )
-from ultron.telemetry.energy_rapl import (
+from ev.telemetry.energy_rapl import (
     RaplEnergyMonitor,
     _discover_domains,
 )
 
-_PLAT = "ultron.telemetry.energy_rapl.platform.system"
-_BASE = "ultron.telemetry.energy_rapl._RAPL_BASE"
+_PLAT = "ev.telemetry.energy_rapl.platform.system"
+_BASE = "ev.telemetry.energy_rapl._RAPL_BASE"
 
 # The fake sysfs layout uses ``intel-rapl:0`` directory names; ``:`` is not
 # allowed in Windows file names, so these tests only run on POSIX.

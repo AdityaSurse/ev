@@ -1,18 +1,18 @@
 ---
 title: Memory That Doesn't Reset
-description: Tell Ultron something once. It remembers — three months later, across every conversation
+description: Tell EV something once. It remembers — three months later, across every conversation
 ---
 
-# 🧠 Memory That Doesn't Reset — Ultron actually knows me
+# 🧠 Memory That Doesn't Reset — EV actually knows me
 
 <figure markdown>
-  ![Ultron remembering a user preference three months later](../assets/showcase/persistent-memory.png){ .showcase-screenshot loading=lazy }
-  <figcaption>Three months after I mentioned the allergy in passing, Ultron brings it up — unprompted — while helping me pick a birthday-dinner restaurant.</figcaption>
+  ![EV remembering a user preference three months later](../assets/showcase/persistent-memory.png){ .showcase-screenshot loading=lazy }
+  <figcaption>Three months after I mentioned the allergy in passing, EV brings it up — unprompted — while helping me pick a birthday-dinner restaurant.</figcaption>
 </figure>
 
-I mentioned to Ultron once, in a throwaway sentence in April, that I'm allergic to shellfish. In July, when I asked it to help me pick a restaurant for my partner's birthday, it volunteered "you'll want to filter for menus that have non-shellfish options" — without being reminded, in a totally different conversation, on a different topic.
+I mentioned to EV once, in a throwaway sentence in April, that I'm allergic to shellfish. In July, when I asked it to help me pick a restaurant for my partner's birthday, it volunteered "you'll want to filter for menus that have non-shellfish options" — without being reminded, in a totally different conversation, on a different topic.
 
-That's not magic. The trick is that Ultron writes to three plain markdown files in my home directory whenever it learns something worth remembering:
+That's not magic. The trick is that EV writes to three plain markdown files in my home directory whenever it learns something worth remembering:
 
 - `SOUL.md` — how I want it to behave (tone, length, what to push back on)
 - `MEMORY.md` — facts about me, my projects, my preferences
@@ -22,9 +22,9 @@ Every new conversation starts by reading those three files. I can open them in a
 
 ## Why it's nice
 
-- **It's auditable.** I can read what Ultron "knows" about me in 30 seconds. Most personal-AI products literally can't tell you.
-- **It's portable.** I keep my three files in iCloud Drive. When I set up Ultron on a new machine, my memory comes with me — without re-onboarding.
-- **It compounds.** After two weeks Ultron stopped re-asking what my code style is. After six weeks it stopped re-asking who's on my team. The conversations get shorter because the context is already there.
+- **It's auditable.** I can read what EV "knows" about me in 30 seconds. Most personal-AI products literally can't tell you.
+- **It's portable.** I keep my three files in iCloud Drive. When I set up EV on a new machine, my memory comes with me — without re-onboarding.
+- **It compounds.** After two weeks EV stopped re-asking what my code style is. After six weeks it stopped re-asking who's on my team. The conversations get shorter because the context is already there.
 - **It can't drift.** Vector retrieval can confidently surface the wrong "memory" and you'd never know. Plain markdown that I can read can't lie about what it contains.
 
 ## How I set this up

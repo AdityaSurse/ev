@@ -6,13 +6,13 @@ from unittest.mock import patch
 
 import pytest
 
-from ultron.connectors._stubs import Document
-from ultron.core.registry import ConnectorRegistry
+from ev.connectors._stubs import Document
+from ev.core.registry import ConnectorRegistry
 
 
 def test_weather_registered():
     """WeatherConnector is discoverable via ConnectorRegistry."""
-    from ultron.connectors.weather import WeatherConnector
+    from ev.connectors.weather import WeatherConnector
 
     ConnectorRegistry.register_value("weather", WeatherConnector)
     assert ConnectorRegistry.contains("weather")
@@ -47,7 +47,7 @@ _FORECAST_RESPONSE = {
 @pytest.fixture()
 def connector(tmp_path):
     """WeatherConnector with fake config file."""
-    from ultron.connectors.weather import WeatherConnector
+    from ev.connectors.weather import WeatherConnector
 
     config_path = tmp_path / "weather.json"
     config_path.write_text(
@@ -62,7 +62,7 @@ def test_is_connected(connector):
 
 
 def test_is_connected_no_file(tmp_path):
-    from ultron.connectors.weather import WeatherConnector
+    from ev.connectors.weather import WeatherConnector
 
     c = WeatherConnector(token_path=str(tmp_path / "missing.json"))
     assert c.is_connected() is False
@@ -71,7 +71,7 @@ def test_is_connected_no_file(tmp_path):
 def test_sync_yields_two_documents(connector):
     """Sync returns one current weather and one forecast Document."""
     with patch(
-        "ultron.connectors.weather._weather_api_get",
+        "ev.connectors.weather._weather_api_get",
         side_effect=[_CURRENT_RESPONSE, _FORECAST_RESPONSE],
     ):
         docs = list(connector.sync())

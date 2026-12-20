@@ -8,17 +8,17 @@ from pathlib import Path
 
 from click.testing import CliRunner
 
-from ultron.cli.scan_cmd import PrivacyScanner, ScanResult, scan
-from ultron.core.config import UltronConfig
+from ev.cli.scan_cmd import PrivacyScanner, ScanResult, scan
+from ev.core.config import EvConfig
 
 
 def _low_noise_config():
     """Baseline config with no warn/fail findings under an empty scan root.
 
-    UltronConfig defaults include absolute store paths under the real
+    EvConfig defaults include absolute store paths under the real
     OPENJARVIS_HOME; clear those so tests only see artifacts under tmp_path.
     """
-    config = UltronConfig()
+    config = EvConfig()
     config.analytics.enabled = False
     config.traces.enabled = False
     config.telemetry.enabled = False
@@ -58,10 +58,10 @@ def _low_noise_config():
 
 def _patch_config(monkeypatch, tmp_path, config, config_loaded=True, error=""):
     monkeypatch.setattr(
-        "ultron.cli.scan_cmd._load_data_boundary_config",
+        "ev.cli.scan_cmd._load_data_boundary_config",
         lambda: (config, tmp_path, config_loaded, error, ""),
     )
-    monkeypatch.setattr("ultron.cli.scan_cmd.get_config_dir", lambda: tmp_path)
+    monkeypatch.setattr("ev.cli.scan_cmd.get_config_dir", lambda: tmp_path)
 
 
 def test_scan_data_boundaries_json_redacts_paths(monkeypatch, tmp_path):
@@ -169,7 +169,7 @@ def test_scan_data_boundaries_strict_passes_with_info_only(
     result = CliRunner().invoke(scan, ["--data-boundaries", "--strict"])
 
     assert result.exit_code == 0
-    assert "Ultron Data-Boundary Scan" in result.output
+    assert "EV Data-Boundary Scan" in result.output
 
 
 def test_scan_data_boundaries_init_defaults_strict_exits_on_warn(
@@ -248,7 +248,7 @@ def test_existing_scan_quick_json_still_works(monkeypatch):
 
 
 def test_top_level_cli_registers_data_boundary_scan(monkeypatch, tmp_path):
-    from ultron.cli import cli
+    from ev.cli import cli
 
     config = _low_noise_config()
     _patch_config(monkeypatch, tmp_path, config)
@@ -267,8 +267,8 @@ def test_top_level_scan_data_boundaries_does_not_check_for_updates(
 ):
     import sys
 
-    from ultron.cli import cli
-    from ultron.core.config import UltronConfig
+    from ev.cli import cli
+    from ev.core.config import EvConfig
 
     called = {"value": False}
 
@@ -276,17 +276,17 @@ def test_top_level_scan_data_boundaries_does_not_check_for_updates(
         called["value"] = True
 
     monkeypatch.setattr(
-        "ultron.cli._version_check.check_for_updates",
+        "ev.cli._version_check.check_for_updates",
         fake_check_for_updates,
     )
     monkeypatch.setattr(
-        "ultron.cli.scan_cmd._load_data_boundary_config",
-        lambda: (UltronConfig(), tmp_path, False, "", ""),
+        "ev.cli.scan_cmd._load_data_boundary_config",
+        lambda: (EvConfig(), tmp_path, False, "", ""),
     )
     monkeypatch.setattr(
         sys,
         "argv",
-        ["ultron", "scan", "--data-boundaries", "--json"],
+        ["ev", "scan", "--data-boundaries", "--json"],
     )
 
     result = CliRunner().invoke(cli, ["scan", "--data-boundaries", "--json"])
@@ -298,9 +298,9 @@ def test_top_level_scan_data_boundaries_does_not_check_for_updates(
 def test_update_check_skip_helper_is_precise():
     from click import Command, Context
 
-    from ultron.cli import _should_skip_update_check
+    from ev.cli import _should_skip_update_check
 
-    ctx = Context(Command("ultron"))
+    ctx = Context(Command("ev"))
     ctx.invoked_subcommand = "scan"
     assert _should_skip_update_check(ctx, ["scan", "--data-boundaries"])
 
@@ -325,15 +325,15 @@ def test_existing_scan_quick_text_still_works(monkeypatch):
     result = CliRunner().invoke(scan, ["--quick"])
 
     assert result.exit_code == 0
-    assert "Ultron Security Scan" in result.output
+    assert "EV Security Scan" in result.output
 
 
 def test_data_boundary_loader_honors_openjarvis_config(
     monkeypatch,
     tmp_path,
 ):
-    from ultron.cli import scan_cmd
-    from ultron.core.config import load_config
+    from ev.cli import scan_cmd
+    from ev.core.config import load_config
 
     config_path = tmp_path / "custom.toml"
     config_path.write_text(
@@ -352,10 +352,10 @@ def test_data_boundary_loader_honors_openjarvis_config(
 
 
 def test_data_boundary_loader_reports_root_error(monkeypatch):
-    from ultron.cli import scan_cmd
+    from ev.cli import scan_cmd
 
     monkeypatch.setattr(
-        "ultron.cli.scan_cmd.get_config_dir",
+        "ev.cli.scan_cmd.get_config_dir",
         lambda: (_ for _ in ()).throw(RuntimeError("bad home")),
     )
 
@@ -378,7 +378,7 @@ def test_data_boundary_cli_reports_real_root_error_without_import_crash():
         [
             sys.executable,
             "-c",
-            "from ultron.cli import main; main()",
+            "from ev.cli import main; main()",
             "scan",
             "--data-boundaries",
             "--json",

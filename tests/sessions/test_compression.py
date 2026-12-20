@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import pytest
 
-from ultron.core.registry import CompressionRegistry
-from ultron.core.types import Message, Role
+from ev.core.registry import CompressionRegistry
+from ev.core.types import Message, Role
 
 
 @pytest.fixture(autouse=True)
 def _register_compressors():
     """Re-register compression strategies after registry clear."""
-    from ultron.sessions.compression import (
+    from ev.sessions.compression import (
         ModelSummarization,
         RuleBasedPrecompression,
         SessionConsolidation,
@@ -35,7 +35,7 @@ def _make_messages(n: int) -> list[Message]:
 
 
 def test_rule_based_strips_tool_boilerplate():
-    from ultron.sessions.compression import RuleBasedPrecompression
+    from ev.sessions.compression import RuleBasedPrecompression
 
     compressor = RuleBasedPrecompression()
     long_snippet = "x" * 5000
@@ -59,7 +59,7 @@ def test_rule_based_strips_tool_boilerplate():
 
 
 def test_session_consolidation_preserves_recent():
-    from ultron.sessions.compression import SessionConsolidation
+    from ev.sessions.compression import SessionConsolidation
 
     compressor = SessionConsolidation()
     msgs = _make_messages(20)
@@ -69,8 +69,8 @@ def test_session_consolidation_preserves_recent():
 
 
 def test_compression_registry():
-    from ultron.core.registry import CompressionRegistry
-    from ultron.sessions.compression import RuleBasedPrecompression
+    from ev.core.registry import CompressionRegistry
+    from ev.sessions.compression import RuleBasedPrecompression
 
     assert CompressionRegistry.contains("rule_based_precompression")
     cls = CompressionRegistry.get("rule_based_precompression")
@@ -78,7 +78,7 @@ def test_compression_registry():
 
 
 def test_tiered_summaries_gradient():
-    from ultron.sessions.compression import TieredSummaries
+    from ev.sessions.compression import TieredSummaries
 
     compressor = TieredSummaries()
     msgs = _make_messages(20)

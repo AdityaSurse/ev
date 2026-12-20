@@ -1,4 +1,4 @@
-"""Tests for `ultron digest` CLI command."""
+"""Tests for `ev digest` CLI command."""
 
 from __future__ import annotations
 
@@ -14,12 +14,12 @@ from unittest.mock import MagicMock
 import pytest
 from click.testing import CliRunner
 
-from ultron.agents.digest_store import DigestArtifact, DigestStore
+from ev.agents.digest_store import DigestArtifact, DigestStore
 
 
 def test_digest_command_exists():
     """The digest command is registered on the CLI."""
-    from ultron.cli import cli
+    from ev.cli import cli
 
     runner = CliRunner()
     result = runner.invoke(cli, ["digest", "--help"])
@@ -28,7 +28,7 @@ def test_digest_command_exists():
 
 
 def test_digest_displays_cached(tmp_path):
-    from ultron.cli import cli
+    from ev.cli import cli
 
     db_path = str(tmp_path / "digest.db")
     store = DigestStore(db_path=db_path)
@@ -40,7 +40,7 @@ def test_digest_displays_cached(tmp_path):
             sources_used=["gmail"],
             generated_at=datetime.now(tz=__import__("datetime").timezone.utc),
             model_used="test",
-            voice_used="ultron",
+            voice_used="ev",
         )
     )
     store.close()
@@ -52,7 +52,7 @@ def test_digest_displays_cached(tmp_path):
 
 
 def test_digest_no_cache(tmp_path):
-    from ultron.cli import cli
+    from ev.cli import cli
 
     db_path = str(tmp_path / "empty.db")
     runner = CliRunner()
@@ -69,9 +69,9 @@ def test_digest_playback_requires_audio_file_and_audio_enabled(
 ):
     import importlib
 
-    from ultron.cli import cli
+    from ev.cli import cli
 
-    digest_mod = importlib.import_module("ultron.cli.digest_cmd")
+    digest_mod = importlib.import_module("ev.cli.digest_cmd")
     if audio_kind == "empty":
         audio_path = Path("")
     else:
@@ -97,8 +97,8 @@ def test_digest_playback_requires_audio_file_and_audio_enabled(
 
     play = MagicMock()
     monkeypatch.setattr(digest_mod, "_play_audio", play)
-    ultron = MagicMock()
-    monkeypatch.setattr("ultron.sdk.Ultron", ultron)
+    ev = MagicMock()
+    monkeypatch.setattr("ev.sdk.EV", ev)
     args = ["digest", "--db-path", db_path]
     if fresh:
         args.append("--fresh")
@@ -117,20 +117,20 @@ def test_digest_playback_requires_audio_file_and_audio_enabled(
         assert "Playing audio" not in result.output
         assert "TTS failed" not in result.output
     if fresh:
-        ultron.return_value.__enter__.return_value.ask.assert_called_once_with(
+        ev.return_value.__enter__.return_value.ask.assert_called_once_with(
             "Generate my morning digest", agent="morning_digest"
         )
     else:
-        ultron.assert_not_called()
+        ev.assert_not_called()
 
 
 def test_play_audio_falls_back_without_an_external_player(monkeypatch):
-    from ultron.cli import digest_cmd
+    from ev.cli import digest_cmd
 
     player = MagicMock(side_effect=FileNotFoundError())
     fallback = MagicMock()
     monkeypatch.setattr(digest_cmd.subprocess, "run", player)
-    monkeypatch.setattr("ultron.speech.voice_io.play_audio_file", fallback)
+    monkeypatch.setattr("ev.speech.voice_io.play_audio_file", fallback)
 
     digest_cmd._play_audio("digest.mp3")
 
@@ -139,23 +139,23 @@ def test_play_audio_falls_back_without_an_external_player(monkeypatch):
 
 
 def test_play_audio_keeps_a_working_external_player(monkeypatch):
-    from ultron.cli import digest_cmd
+    from ev.cli import digest_cmd
 
     fallback = MagicMock()
     monkeypatch.setattr(digest_cmd.subprocess, "run", MagicMock())
-    monkeypatch.setattr("ultron.speech.voice_io.play_audio_file", fallback)
+    monkeypatch.setattr("ev.speech.voice_io.play_audio_file", fallback)
     digest_cmd._play_audio("digest.mp3")
     fallback.assert_not_called()
 
 
 def test_play_audio_reports_fallback_failure(monkeypatch, caplog):
-    from ultron.cli import digest_cmd
+    from ev.cli import digest_cmd
 
     monkeypatch.setattr(
         digest_cmd.subprocess, "run", MagicMock(side_effect=FileNotFoundError())
     )
     monkeypatch.setattr(
-        "ultron.speech.voice_io.play_audio_file",
+        "ev.speech.voice_io.play_audio_file",
         MagicMock(side_effect=RuntimeError("no output device")),
     )
     digest_cmd._play_audio("digest.mp3")
@@ -166,7 +166,7 @@ def test_play_audio_reports_fallback_failure(monkeypatch, caplog):
 def test_digest_waits_for_playback_to_finish(tmp_path, monkeypatch, fresh):
     import threading
 
-    from ultron.cli import cli, digest_cmd
+    from ev.cli import cli, digest_cmd
 
     audio = tmp_path / "digest.wav"
     audio.write_bytes(b"audio")
@@ -194,7 +194,7 @@ def test_digest_waits_for_playback_to_finish(tmp_path, monkeypatch, fresh):
         assert release.wait(3)
 
     monkeypatch.setattr(digest_cmd, "_play_audio", play)
-    monkeypatch.setattr("ultron.sdk.Ultron", MagicMock())
+    monkeypatch.setattr("ev.sdk.EV", MagicMock())
 
     def invoke():
         try:
@@ -232,9 +232,9 @@ def test_digest_process_does_not_exit_before_playback_finishes(tmp_path):
         (home / "config.toml").write_text("[analytics]\\nenabled = false\\n")
         audio = root / "digest.wav"
         audio.write_bytes(b"test audio")
-        from ultron.agents.digest_store import DigestArtifact, DigestStore
-        from ultron.cli import cli
-        module = importlib.import_module("ultron.cli.digest_cmd")
+        from ev.agents.digest_store import DigestArtifact, DigestStore
+        from ev.cli import cli
+        module = importlib.import_module("ev.cli.digest_cmd")
         db = str(root / "digest.db")
         with closing(DigestStore(db_path=db)) as store:
             store.save(DigestArtifact(

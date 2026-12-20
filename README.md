@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-0A84FF)](LICENSE)
 [![Platform](https://img.shields.io/badge/macOS-13%2B-0B1E3F)](#requirements)
 [![Local-only](https://img.shields.io/badge/servers-127.0.0.1%20only-5AC8FA)](#privacy)
-[![Port Status](https://img.shields.io/badge/port-Phase%201%20of%207-0A84FF)](#port-status)
+[![Port Status](https://img.shields.io/badge/port-Phase%202%20of%207-0A84FF)](#port-status)
 
 [What EV is](#what-ev-is) · [Requirements](#requirements) · [Install](#install) · [Permissions](#macos-permissions) · [What you can say](#what-you-can-say) · [Architecture](#a-architecture) · [Privacy](#privacy) · [Port status](#port-status)
 
@@ -30,7 +30,7 @@ EV is a macOS port and fork of **[OpenUltron](https://github.com/codeWithNitish0
 - **Voice ID** uses the local [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34 speaker model (CC BY 4.0) via `onnxruntime`.
 - **Pilot's** one-command-per-line design was inspired by [Freefall](https://github.com/walidboulanouar/freefall) (MIT).
 
-> **Note:** EV is in **Phase 1 of 7** (see [Port status](#port-status)). Code, CLI entrypoints (`ultron`), and config defaults are not yet renamed or ported from Windows to macOS — they will update in Phases 2–7.
+> **Note:** EV is in **Phase 2 of 7** (see [Port status](#port-status)). Package/CLI renames, `EV_HOME`, the `"Hey EV"` wake phrase, and the blue README theme are in place; blue UI styling and macOS native ports arrive in Phases 3–7.
 
 ---
 
@@ -77,7 +77,7 @@ mkdir -p "$OLLAMA_MODELS" "$HF_HOME" "$UV_CACHE_DIR" "$npm_config_cache" "$PLAYW
 git clone <your-ev-repo-url> ev
 cd ev
 
-uv sync --extra desktop --extra voice --extra ultron-desktop --extra browser
+uv sync --extra desktop --extra voice --extra ev-desktop --extra browser
 cd frontend && npm install && cd ..
 ```
 
@@ -113,12 +113,12 @@ OMNIROUTE_SERVER_HOST=127.0.0.1 omniroute --no-open
 1. Set a stable `STORAGE_ENCRYPTION_KEY` in `~/.omniroute/.env` (for example, output of `openssl rand -hex 32`) so saved keys survive restarts.
 2. Open **http://127.0.0.1:20128** in your browser.
 3. Add a free **NVIDIA** API key (`nvapi-...` from [build.nvidia.com](https://build.nvidia.com)) and optionally a free **OpenRouter** key (`sk-or-...` from [openrouter.ai](https://openrouter.ai)).
-4. Create a combo named **`ultron-free`** (will be renamed to `ev-free` in Phase 2) with NVIDIA Nemotron fast models first and OpenRouter `:free` models second.
+4. Create a combo named **`ev-free`** with NVIDIA Nemotron fast models first and OpenRouter `:free` models second.
 5. Leave client API-key auth **off** for local-only calls from `127.0.0.1`.
 
 ### 5. Create your keys file
 
-Until Phase 2 migrates configuration paths to `$EV_HOME`, the existing code reads `~/.openjarvis/cloud-keys.env` and `~/.openjarvis/config.toml`. You can keep the real files under `$EV_HOME` and symlink them if desired:
+Config lives under `$EV_HOME` (falling back to `$OPENJARVIS_HOME`, then `~/.openjarvis`). Put your keys in `$EV_HOME/cloud-keys.env`:
 
 ```ini
 NVIDIA_API_KEY=nvapi-xxxxxxxx
@@ -134,13 +134,13 @@ OMNIROUTE_LOCAL_FALLBACK=qwen3.5:2b
 
 ### 6. Run the server and HUD
 
-During Phase 1 (before the Phase 2 rename), start the existing CLI entrypoint:
+Start the server and HUD:
 
 ```bash
-uv run ultron gui
+uv run ev gui
 ```
 
-Then open **http://localhost:5173/ultron**. The macOS desktop orb and `LaunchAgent` autostart arrive in Phases 5 and 6.
+Then open **http://localhost:5173/ev**. The macOS desktop orb and `LaunchAgent` autostart arrive in Phases 5 and 6.
 
 ---
 
@@ -429,7 +429,7 @@ flowchart TD
 ## Port Status
 
 - [x] **Phase 1:** README rewrite (EV branding, macOS setup, external disk caches, 5 Mermaid diagrams)
-- [ ] **Phase 2:** Rename (`ultron` → `ev`, wake phrase `"Hey EV"`, `EV_HOME`)
+- [x] **Phase 2:** Rename (`ev`, wake phrase `"Hey EV"`, `EV_HOME`, `EV_*` env vars with `ULTRON_*` fallback)
 - [ ] **Phase 3:** Blue theme (`#0A84FF` / `#5AC8FA` / `#0B1E3F` / `#E6F2FF`)
 - [ ] **Phase 4:** macOS screen reading and clicks (`AXUIElement` via `pyobjc`, `Quartz CGEvent`, `NSWorkspace`)
 - [ ] **Phase 5:** Pilot overlay + orb (borderless `NSWindow` + HUD)

@@ -12,10 +12,10 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from tests.channels.channel_test_helpers import make_common_channel_tests
-from ultron.channels._stubs import ChannelStatus
-from ultron.channels.sendblue import SendBlueChannel
-from ultron.core.events import EventBus, EventType
-from ultron.core.registry import ChannelRegistry
+from ev.channels._stubs import ChannelStatus
+from ev.channels.sendblue import SendBlueChannel
+from ev.core.events import EventBus, EventType
+from ev.core.registry import ChannelRegistry
 
 
 @pytest.fixture(autouse=True)
@@ -175,7 +175,7 @@ class TestWebhookHandler:
             {
                 "from_number": "+19127130720",
                 "to_number": "+15551234567",
-                "content": "Hello Ultron",
+                "content": "Hello EV",
                 "message_handle": "msg-001",
                 "is_outbound": False,
                 "status": "RECEIVED",
@@ -185,7 +185,7 @@ class TestWebhookHandler:
 
         assert len(received) == 1
         assert received[0].sender == "+19127130720"
-        assert received[0].content == "Hello Ultron"
+        assert received[0].content == "Hello EV"
         assert received[0].channel == "sendblue"
 
     def test_outbound_messages_ignored(self):

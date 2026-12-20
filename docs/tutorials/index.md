@@ -1,14 +1,14 @@
 ---
 title: Tutorials
-description: Step-by-step guides for building with Ultron
+description: Step-by-step guides for building with EV
 ---
 
 # Tutorials
 
-Hands-on guides that walk through building real applications with Ultron. Each tutorial includes a standalone script you can run immediately, a TOML recipe for configuration, and a detailed walkthrough of the concepts involved.
+Hands-on guides that walk through building real applications with EV. Each tutorial includes a standalone script you can run immediately, a TOML recipe for configuration, and a detailed walkthrough of the concepts involved.
 
 !!! note "Before you begin"
-    All tutorials assume Ultron is installed and an inference engine is running. If you have not completed setup yet, start with the [Quick Start guide](../getting-started/quickstart.md).
+    All tutorials assume EV is installed and an inference engine is running. If you have not completed setup yet, start with the [Quick Start guide](../getting-started/quickstart.md).
 
 <div class="grid cards" markdown>
 
@@ -56,7 +56,7 @@ Hands-on guides that walk through building real applications with Ultron. Each t
 
 ## What You Will Learn
 
-Each tutorial demonstrates a different combination of Ultron primitives working together:
+Each tutorial demonstrates a different combination of EV primitives working together:
 
 | Tutorial | Agent | Key Primitives |
 |---|---|---|

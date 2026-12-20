@@ -16,8 +16,8 @@ from typing import Any, Dict, List
 
 import pytest
 
-from ultron.evals.core.environment import TaskEnvironmentError
-from ultron.evals.execution.terminalbench_env import TerminalBenchTaskEnv
+from ev.evals.core.environment import TaskEnvironmentError
+from ev.evals.execution.terminalbench_env import TerminalBenchTaskEnv
 
 # ---------------------------------------------------------------------------
 # Fake terminal_bench seam

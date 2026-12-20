@@ -4,7 +4,7 @@ The benchmarking framework measures inference engine performance with reproducib
 
 ## Overview
 
-Ultron ships with two benchmarks:
+EV ships with two benchmarks:
 
 | Benchmark     | Registry Key   | Measures                                      |
 |---------------|----------------|-----------------------------------------------|
@@ -19,8 +19,8 @@ All benchmarks implement the `BaseBenchmark` abstract base class.
 
 ```python
 from abc import ABC, abstractmethod
-from ultron.bench._stubs import BenchmarkResult
-from ultron.engine._stubs import InferenceEngine
+from ev.bench._stubs import BenchmarkResult
+from ev.engine._stubs import InferenceEngine
 
 class BaseBenchmark(ABC):
 
@@ -140,9 +140,9 @@ throughput (10 samples, 0 errors)
 The `BenchmarkSuite` class runs a collection of benchmarks and provides aggregation and serialization utilities.
 
 ```python
-from ultron.bench._stubs import BenchmarkSuite
-from ultron.bench.latency import LatencyBenchmark
-from ultron.bench.throughput import ThroughputBenchmark
+from ev.bench._stubs import BenchmarkSuite
+from ev.bench.latency import LatencyBenchmark
+from ev.bench.throughput import ThroughputBenchmark
 
 suite = BenchmarkSuite([LatencyBenchmark(), ThroughputBenchmark()])
 
@@ -205,28 +205,28 @@ Each line in the JSONL output is a JSON object:
 
 ```bash
 # Run all benchmarks with default settings (10 samples)
-ultron bench run
+ev bench run
 
 # Run with more samples for better statistical accuracy
-ultron bench run -n 50
+ev bench run -n 50
 
 # Run only the latency benchmark
-ultron bench run -b latency
+ev bench run -b latency
 
 # Run only the throughput benchmark with 20 samples
-ultron bench run -b throughput -n 20
+ev bench run -b throughput -n 20
 
 # Specify model and engine
-ultron bench run -m qwen3:8b -e ollama
+ev bench run -m qwen3:8b -e ollama
 
 # Output JSON summary to stdout
-ultron bench run --json
+ev bench run --json
 
 # Write JSONL results to a file
-ultron bench run -o results.jsonl
+ev bench run -o results.jsonl
 
 # Combine options
-ultron bench run -b latency -n 100 -m qwen3:8b --json -o latency.jsonl
+ev bench run -b latency -n 100 -m qwen3:8b --json -o latency.jsonl
 ```
 
 | Option                     | Type   | Default | Description                              |
@@ -248,10 +248,10 @@ Create a custom benchmark by subclassing `BaseBenchmark` and registering it with
 
 ```python
 import time
-from ultron.bench._stubs import BaseBenchmark, BenchmarkResult
-from ultron.core.registry import BenchmarkRegistry
-from ultron.core.types import Message, Role
-from ultron.engine._stubs import InferenceEngine
+from ev.bench._stubs import BaseBenchmark, BenchmarkResult
+from ev.core.registry import BenchmarkRegistry
+from ev.core.types import Message, Role
+from ev.engine._stubs import InferenceEngine
 
 
 class ContextLengthBenchmark(BaseBenchmark):
@@ -323,13 +323,13 @@ class ContextLengthBenchmark(BaseBenchmark):
 Once registered, your benchmark is available through the CLI:
 
 ```bash
-ultron bench run -b context_length
+ev bench run -b context_length
 ```
 
 And through the `BenchmarkSuite`:
 
 ```python
-from ultron.core.registry import BenchmarkRegistry
+from ev.core.registry import BenchmarkRegistry
 
 bench_cls = BenchmarkRegistry.get("context_length")
 bench = bench_cls()

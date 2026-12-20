@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ultron.security.taint import (
+from ev.security.taint import (
     SINK_POLICY,
     TaintLabel,
     TaintSet,

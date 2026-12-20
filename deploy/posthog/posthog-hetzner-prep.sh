@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # posthog-hetzner-prep.sh — one-shot Hetzner Cloud server prep for
-# Ultron's self-hosted PostHog analytics backend.
+# EV's self-hosted PostHog analytics backend.
 #
 # Run this on a fresh Ubuntu 22.04+ box (Hetzner CCX23 in Ashburn, or
 # similar) after pointing the desired domain at it. Idempotent: safe
@@ -11,9 +11,9 @@
 #
 # After it finishes:
 #   1. Visit https://<DOMAIN>/ and create the admin account.
-#   2. Create project "Ultron".
+#   2. Create project "EV".
 #   3. Settings → Project → grab the Project API Key (phc_…).
-#   4. Update src/ultron/core/config.py AnalyticsConfig defaults:
+#   4. Update src/ev/core/config.py AnalyticsConfig defaults:
 #        host = "https://<DOMAIN>"
 #        key  = "phc_<new>"
 #   5. Ship a release. Frontend + backend + install.sh all read those
@@ -135,14 +135,14 @@ PostHog is up at https://$DOMAIN/
 Next steps:
   1. Open https://$DOMAIN/ in a browser.
   2. Create the first admin account (any email, your password).
-  3. Create project "Ultron".
+  3. Create project "EV".
   4. Settings → Project → Project API Key — copy the phc_… value.
-  5. Update src/ultron/core/config.py AnalyticsConfig defaults:
+  5. Update src/ev/core/config.py AnalyticsConfig defaults:
         host = "https://$DOMAIN"
         key  = "phc_<the-new-key>"
   6. Settings → Data Management → set retention to 365 days.
   7. Settings → Recordings → confirm Session Replay is OFF (default).
-  8. Ship a release of Ultron with the new config defaults.
+  8. Ship a release of EV with the new config defaults.
 
 Operational notes:
   - Updates:    bash <(curl -fsSL https://raw.githubusercontent.com/posthog/posthog/HEAD/bin/upgrade-hobby)

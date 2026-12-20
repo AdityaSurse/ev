@@ -1,13 +1,13 @@
 /**
- * "Is the owner talking?" for one utterance of the Ultron window.
+ * "Is the owner talking?" for one utterance of the EV window.
  *
  * Two ways in, one server call: the browser ears keep raw mic audio in a ring
  * buffer, the local Whisper ears keep the recorded clip. Both POST raw 16-bit
- * mono PCM to /v1/ultron/voice/check, which answers { owner, score, too_short? }.
+ * mono PCM to /v1/ev/voice/check, which answers { owner, score, too_short? }.
  *
  * The server decides about short clips too: normally they pass (they can't be
  * judged), but while a send/post/PC action waits for a yes they don't (#81).
- * A broken check fails open: it must never make Ultron deaf.
+ * A broken check fails open: it must never make EV deaf.
  */
 import { authHeaders } from './api';
 import { hub } from './phone';
@@ -22,17 +22,17 @@ const CHECK_TIMEOUT_MS = 2000;
 /** Server voice check of raw 16-bit mono PCM at `rate` Hz. */
 export async function checkOwnerPcm(pcm: Int16Array<ArrayBuffer>, rate: number): Promise<Verdict> {
   try {
-    const r = await fetch(`${hub()}/v1/ultron/voice/check?rate=${rate}`, {
+    const r = await fetch(`${hub()}/v1/ev/voice/check?rate=${rate}`, {
       method: 'POST',
       headers: authHeaders({ 'Content-Type': 'application/octet-stream' }),
       body: pcm,
       signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
     });
     const d = await r.json();
-    console.info('[ultron] voice check', d.score);
+    console.info('[ev] voice check', d.score);
     return { owner: d.owner !== false, short: d.too_short === true };
   } catch (e) {
-    console.warn('[ultron] voice check failed:', e);
+    console.warn('[ev] voice check failed:', e);
     return OWNER;
   }
 }
@@ -51,7 +51,7 @@ export async function isOwnerBlob(blob: Blob): Promise<Verdict> {
     for (let i = 0; i < data.length; i++) pcm[i] = Math.max(-1, Math.min(1, data[i])) * 32767;
     return await checkOwnerPcm(pcm, 16000);
   } catch (e) {
-    console.warn('[ultron] voice check: could not decode the recording:', e);
+    console.warn('[ev] voice check: could not decode the recording:', e);
     return checkNoAudio();
   }
 }
@@ -59,7 +59,7 @@ export async function isOwnerBlob(blob: Blob): Promise<Verdict> {
 /** What the window shows for an utterance it didn't act on. */
 export function ignoredNote(said: string, v: Verdict): string {
   return v.short
-    ? `Didn't act on “${said}”: too short to tell it's you. Say a bit more, like “yes, please, Ultron” or “no, cancel that”, or type it.`
+    ? `Didn't act on “${said}”: too short to tell it's you. Say a bit more, like “yes, please, EV” or “no, cancel that”, or type it.`
     : `Ignored “${said}” (not your voice).`;
 }
 

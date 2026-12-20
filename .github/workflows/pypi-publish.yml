@@ -25,7 +25,7 @@ permissions:
 jobs:
   publish:
     # GitHub emits a published event for desktop installers as well as Python releases.
-    # Only upstream publishes the openjarvis package; forks (Open Ultron) never do.
+    # Only upstream publishes the openjarvis package; forks (EV) never do.
     if: ${{ github.repository == 'open-jarvis/OpenJarvis' && (github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'desktop-')) }}
     runs-on: ubuntu-latest
     environment: pypi
@@ -68,13 +68,13 @@ jobs:
           cd frontend
           npm ci
           # Vite is configured (frontend/vite.config.ts) with
-          # `outDir: '../src/ultron/server/static'` and
+          # `outDir: '../src/ev/server/static'` and
           # `emptyOutDir: true`, so the build writes directly into the
           # Python package's static dir and clears stale assets itself.
           # No rm/cp is needed — and the previous `dist/`-assuming logic
           # was broken because `frontend/dist/` is never produced.
           npm run build
-          STATIC=../src/ultron/server/static
+          STATIC=../src/ev/server/static
           test -s "$STATIC/index.html" || {
             echo "::error::${STATIC}/index.html missing or empty after build"
             exit 1

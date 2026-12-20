@@ -14,8 +14,8 @@ OPENJARVIS_HOME="${OPENJARVIS_HOME:-$HOME/.openjarvis}"
 # to subsequent subprocess invocations.
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 SRC_DIR="$OPENJARVIS_HOME/src"
-# The venv the runtime actually uses. ultron-wrapper.sh execs
-# "$OPENJARVIS_HOME/.venv/bin/ultron", so this — not a venv that `uv run`
+# The venv the runtime actually uses. ev-wrapper.sh execs
+# "$OPENJARVIS_HOME/.venv/bin/ev", so this — not a venv that `uv run`
 # happens to resolve from the cwd — is where the extension has to land.
 VENV_DIR="$OPENJARVIS_HOME/.venv"
 STATE_DIR="$OPENJARVIS_HOME/.state"

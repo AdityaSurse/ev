@@ -18,12 +18,12 @@ from fastapi import FastAPI  # noqa: E402
 from starlette.testclient import TestClient  # noqa: E402
 from starlette.websockets import WebSocketDisconnect  # noqa: E402
 
-from ultron.core.events import EventBus, EventType  # noqa: E402
-from ultron.server.api_routes import include_all_routes  # noqa: E402
-from ultron.server.auth_middleware import websocket_authorized  # noqa: E402
-from ultron.server.ws_bridge import create_ws_router  # noqa: E402
+from ev.core.events import EventBus, EventType  # noqa: E402
+from ev.server.api_routes import include_all_routes  # noqa: E402
+from ev.server.auth_middleware import websocket_authorized  # noqa: E402
+from ev.server.ws_bridge import create_ws_router  # noqa: E402
 
-AUTH_PROTOCOL = "ultron.auth.v1"
+AUTH_PROTOCOL = "ev.auth.v1"
 KEY_PROTOCOL_PREFIX = "openjarvis.key.b64url."
 
 

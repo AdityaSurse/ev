@@ -9,7 +9,7 @@ pytest.importorskip("uiautomation")
 
 import uiautomation as auto  # noqa: E402
 
-from ultron.server import desktop_control as d  # noqa: E402
+from ev.server import desktop_control as d  # noqa: E402
 
 BROWSER = "Chrome_WidgetWin_1"
 

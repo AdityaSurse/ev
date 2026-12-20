@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ultron.learning.intelligence.orchestrator.sft_trainer import (
+from ev.learning.intelligence.orchestrator.sft_trainer import (
     OrchestratorSFTConfig,
     OrchestratorSFTDataset,
 )
@@ -178,7 +178,7 @@ class TestSFTLabelMasking:
 class TestSFTRegistration:
     def test_registered_in_learning_registry(self):
         # Import to trigger registration
-        import ultron.learning.intelligence.orchestrator.sft_trainer  # noqa: F401
-        from ultron.core.registry import LearningRegistry
+        import ev.learning.intelligence.orchestrator.sft_trainer  # noqa: F401
+        from ev.core.registry import LearningRegistry
 
         assert LearningRegistry.contains("orchestrator_sft")

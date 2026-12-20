@@ -1,6 +1,6 @@
 # Desktop auto-update
 
-The Ultron desktop app ships with [Tauri's updater
+The EV desktop app ships with [Tauri's updater
 plugin](https://v2.tauri.app/plugin/updater/), which checks for new
 versions on launch and every 30 minutes. When a newer signed build is
 available, the app prompts the user to download and install it.

@@ -1,23 +1,23 @@
 ---
 title: Discord Companion
-description: Ultron answers questions in your private Discord while you sleep — reads your notes, checks your calendar, schedules things
+description: EV answers questions in your private Discord while you sleep — reads your notes, checks your calendar, schedules things
 ---
 
 # 💬 Discord Companion — a personal assistant that lives in my Discord
 
 <figure markdown>
-  ![Ultron answering a Discord DM about the user's calendar and notes](../assets/showcase/discord-companion.png){ .showcase-screenshot loading=lazy }
-  <figcaption>I DM'd Ultron from my phone at midnight. It checked my Google Calendar, cross-referenced a note from last week, and answered — running on the Mac mini in my closet.</figcaption>
+  ![EV answering a Discord DM about the user's calendar and notes](../assets/showcase/discord-companion.png){ .showcase-screenshot loading=lazy }
+  <figcaption>I DM'd EV from my phone at midnight. It checked my Google Calendar, cross-referenced a note from last week, and answered — running on the Mac mini in my closet.</figcaption>
 </figure>
 
-I have a private Discord server with two channels and one user (me). Ultron lives there. I can DM it from my phone, my laptop, or my watch — anywhere Discord runs. Sample things I've asked it this week:
+I have a private Discord server with two channels and one user (me). EV lives there. I can DM it from my phone, my laptop, or my watch — anywhere Discord runs. Sample things I've asked it this week:
 
-- "What's the address of the place I had that meeting last Tuesday?" → Ultron searches my calendar + meeting notes, replies in 4 seconds.
+- "What's the address of the place I had that meeting last Tuesday?" → EV searches my calendar + meeting notes, replies in 4 seconds.
 - "Reply to Mom's text from earlier saying I'll call tomorrow at 7." → drafts a reply, asks me to confirm, sends.
 - "Add 'Sam's birthday is March 12' to my long-term memory." → updates `MEMORY.md`, confirms.
 - "Summarize the last hour of conversation in `#deploys-prod`." → reads the Slack channel via MCP, summarizes.
 
-I used to use my phone's voice assistant for this. The two differences that matter: **Ultron answers in three sentences, not one,** and **it actually has my context** — my notes, my calendar, my projects, my history.
+I used to use my phone's voice assistant for this. The two differences that matter: **EV answers in three sentences, not one,** and **it actually has my context** — my notes, my calendar, my projects, my history.
 
 ## Why it's nice
 
@@ -31,4 +31,4 @@ I used to use my phone's voice assistant for this. The two differences that matt
 
 → **[Channel docs](../user-guide/cli.md)** walks through Discord/Slack/Telegram/WhatsApp setup. Discord is two environment variables and a bot token.
 
-→ **[MCP integration guide](../user-guide/cli.md)** if you want Ultron to reach into Notion, Linear, Gmail, etc.
+→ **[MCP integration guide](../user-guide/cli.md)** if you want EV to reach into Notion, Linear, Gmail, etc.

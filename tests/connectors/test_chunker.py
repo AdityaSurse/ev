@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ultron.connectors.chunker import ChunkResult, SemanticChunker
+from ev.connectors.chunker import ChunkResult, SemanticChunker
 
 # ---------------------------------------------------------------------------
 # Fixtures

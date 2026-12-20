@@ -1,5 +1,5 @@
 /**
- * Ultron's "mind": a 3D web of glowing filaments drawn on a 2D canvas.
+ * EV's "mind": a 3D web of glowing filaments drawn on a 2D canvas.
  *
  * Nodes sit on and inside a sphere, each wired to its nearest neighbours once
  * at start-up. Every frame the web is rotated, projected with perspective,

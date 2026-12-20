@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ultron.evals.scorers._checklist import (
+from ev.evals.scorers._checklist import (
     ChecklistScorer,
     contains_key_phrases,
     normalize_str,

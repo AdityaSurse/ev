@@ -1,6 +1,6 @@
 # Telemetry
 
-Ultron offers **optional external usage analytics** so the team can
+EV offers **optional external usage analytics** so the team can
 see where the product breaks, what features people actually use, and
 how to make it better. This page documents exactly what is and isn't
 collected, where the data goes, and how to enable or disable it.
@@ -8,7 +8,7 @@ collected, where the data goes, and how to enable or disable it.
 ## TL;DR
 
 - **Off until you choose to share.** In an interactive Bash installation or
-  `ultron init`, the dedicated prompt says: **Press Enter or Y to consent,
+  `ev init`, the dedicated prompt says: **Press Enter or Y to consent,
   or N to decline**. Enter at that prompt enables sharing; EOF, cancellation,
   or an unattended run does not.
 - **Installation ID** — one random UUID links install and usage events.
@@ -30,17 +30,17 @@ For unattended installs, consent explicitly with `--analytics` or decline with
 `--no-analytics`:
 
 ```bash
-curl -fsSL https://codeWithNitish01.github.io/OpenUltron/install.sh | bash -s -- --analytics
+curl -fsSL https://codeWithNitish01.github.io/EV/install.sh | bash -s -- --analytics
 # Or: ... | bash -s -- --no-analytics
-ultron init --analytics
-# Or: ultron init --no-analytics
+ev init --analytics
+# Or: ev init --no-analytics
 ```
 
 To change your choice later:
 
 ```bash
-ultron config set analytics.enabled false
-# To enable: ultron config set analytics.enabled true
+ev config set analytics.enabled false
+# To enable: ev config set analytics.enabled true
 ```
 
 Restart the server and reload the frontend after changing the setting.
@@ -96,7 +96,7 @@ does not delete previously submitted entries from Supabase.
 
 The canonical, authoritative list with every property name and its
 type validator lives in
-[`src/ultron/analytics/events.py`](../src/ultron/analytics/events.py).
+[`src/ev/analytics/events.py`](../src/ev/analytics/events.py).
 That file is the only place new events can be added — PR review is
 the gate.
 
@@ -121,8 +121,8 @@ Backend events use a property allowlist and value-level redaction:
 
 Two independent filters run before backend event properties are sent:
 
-1. [`src/ultron/analytics/redaction.py`](../src/ultron/analytics/redaction.py) — value-level pattern matching (20+ regexes for PII).
-2. [`src/ultron/analytics/events.py`](../src/ultron/analytics/events.py) — structural allowlist (event name + property name + type validator).
+1. [`src/ev/analytics/redaction.py`](../src/ev/analytics/redaction.py) — value-level pattern matching (20+ regexes for PII).
+2. [`src/ev/analytics/events.py`](../src/ev/analytics/events.py) — structural allowlist (event name + property name + type validator).
 
 Any failure at either layer → the event or property is silently
 dropped. Tests covering the patterns: [`tests/analytics/test_redaction.py`](../tests/analytics/test_redaction.py).
@@ -135,13 +135,13 @@ recording are disabled. Installer beacons use fixed fields assembled separately.
 ## Where the data goes
 
 - The default runtime and Bash installer endpoint is
-  ``, configured for the Ultron team's
+  ``, configured for the EV team's
   PostHog project.
 - Runtime deployments can override `[analytics] host`; installer deployments
   can override `OPENJARVIS_ANALYTICS_HOST`. A configured endpoint alone does
   not establish its hosting provider or server logging settings.
 - **Never** sold, shared with advertisers, or used for anything other
-  than improving Ultron.
+  than improving EV.
 
 ## Retention
 
@@ -163,9 +163,9 @@ previous UUID remain on the receiving service until deleted there.
 
 ## For researchers and contributors
 
-- **Adding an event**: edit `src/ultron/analytics/events.py`,
+- **Adding an event**: edit `src/ev/analytics/events.py`,
   declare the spec, then update this page. PR review enforces both.
-- **Adding a PII pattern**: edit `src/ultron/analytics/redaction.py`
+- **Adding a PII pattern**: edit `src/ev/analytics/redaction.py`
   and add a test case in `tests/analytics/test_redaction.py`.
 - **Inspecting what your install sends**: run with
   `OPENJARVIS_LOG_LEVEL=DEBUG` and grep for `Analytics`. You'll see
@@ -175,10 +175,10 @@ previous UUID remain on the receiving service until deleted there.
 
 - Local telemetry (FLOPs, energy, latency stored in
   `~/.openjarvis/telemetry.db`) is a **separate** subsystem documented
-  in [`src/ultron/telemetry/`](../src/ultron/telemetry/). It
+  in [`src/ev/telemetry/`](../src/ev/telemetry/). It
   never leaves the machine and is controlled by `[telemetry]` (not
   `[analytics]`) in `config.toml`.
 - The leaderboard / contest opt-in (`OptInModal.tsx`) is a separate,
   voluntary feature that publicly shares your energy and savings on
-  the Ultron leaderboard. It is **not** the same as analytics and
+  the EV leaderboard. It is **not** the same as analytics and
   requires explicit opt-in with a display name and email.

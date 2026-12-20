@@ -8,11 +8,11 @@ from unittest.mock import patch
 
 import pytest
 
-from ultron.agents._stubs import AgentResult
-from ultron.core.config import UltronConfig
-from ultron.core.events import EventBus
-from ultron.core.types import Message, Role
-from ultron.system import QueryOrchestrator
+from ev.agents._stubs import AgentResult
+from ev.core.config import EvConfig
+from ev.core.events import EventBus
+from ev.core.types import Message, Role
+from ev.system import QueryOrchestrator
 
 
 class _FakeEngine:
@@ -39,7 +39,7 @@ class _FakeEngine:
 class _FakeSystem:
     """Minimum surface QueryOrchestrator reads — no subsystems wired."""
 
-    config: UltronConfig = field(default_factory=UltronConfig)
+    config: EvConfig = field(default_factory=EvConfig)
     bus: EventBus = field(default_factory=EventBus)
     engine: Any = None
     engine_key: str = "fake"
@@ -79,7 +79,7 @@ class TestAskDirectEngineMode:
 
     def test_uses_config_defaults_when_omitted(self):
         engine = _FakeEngine({"content": ""})
-        config = UltronConfig()
+        config = EvConfig()
         config.intelligence.temperature = 0.42
         config.intelligence.max_tokens = 77
         system = _FakeSystem(config=config, engine=engine)
@@ -124,7 +124,7 @@ class TestDetectAgentIntent:
         ],
     )
     def test_morning_digest_triggers(self, query):
-        from ultron.core.registry import AgentRegistry
+        from ev.core.registry import AgentRegistry
 
         # Register a stub so the intent check returns the name.
         try:
@@ -170,7 +170,7 @@ class TestRunAgentPersonaWiring:
         system = _FakeSystem()
         system.config.agent.system_prompt = configured_prompt
         orch = QueryOrchestrator(system)
-        with patch("ultron.core.registry.AgentRegistry.get", return_value=_Agent):
+        with patch("ev.core.registry.AgentRegistry.get", return_value=_Agent):
             orch._run_agent(
                 "hi",
                 [Message(role=Role.USER, content="hi")],

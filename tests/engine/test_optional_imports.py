@@ -7,9 +7,9 @@ from unittest import mock
 
 
 def test_optional_engine_import_errors_are_logged(caplog) -> None:
-    import ultron.engine as engine_module
+    import ev.engine as engine_module
 
-    caplog.set_level(logging.DEBUG, logger="ultron.engine")
+    caplog.set_level(logging.DEBUG, logger="ev.engine")
     with mock.patch.object(
         engine_module.importlib,
         "import_module",

@@ -1,7 +1,7 @@
 [package]
 name = "openjarvis-desktop"
 version = "1.0.1"
-description = "Ultron Desktop — Native AI assistant with energy monitoring, trace debugging, and learning visualization"
+description = "EV Desktop — Native AI assistant with energy monitoring, trace debugging, and learning visualization"
 edition = "2021"
 license = "MIT"
 

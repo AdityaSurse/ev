@@ -1,12 +1,12 @@
-site_name: Ultron
-site_url: https://codeWithNitish01.github.io/OpenUltron/
+site_name: EV
+site_url: https://codeWithNitish01.github.io/EV/
 site_description: Personal AI, On Personal Devices
-site_author: Ultron Contributors
+site_author: EV Contributors
 repo_url: https://github.com/codeWithNitish01/OpenUltron
 repo_name: codeWithNitish01/OpenUltron
 edit_uri: edit/main/docs/
 
-copyright: Copyright &copy; 2026 Ultron Contributors
+copyright: Copyright &copy; 2026 EV Contributors
 
 theme:
   name: material

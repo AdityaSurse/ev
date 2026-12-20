@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import textwrap
 
-from ultron.evals.core.config import expand_suite, load_eval_config
+from ev.evals.core.config import expand_suite, load_eval_config
 
 
 def _write(tmp_path, body: str):

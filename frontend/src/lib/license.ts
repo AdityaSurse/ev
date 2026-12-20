@@ -3,7 +3,7 @@
 // ponytail: a determined user can patch this check out; the paid part is the signed app
 // and updates. Upgrade path: server-side checks only if piracy actually costs sales.
 export const PUBLIC_KEY = 'y1PjSghMKC3V85DaSyxJzZh9HtnJIr9Ys90aUonLBbo';
-const STORE = 'ultron.license';
+const STORE = 'ev.license';
 const GRACE_MS = 3 * 864e5; // a few days to renew after the month ends
 
 export type License = { who: string; exp: string };

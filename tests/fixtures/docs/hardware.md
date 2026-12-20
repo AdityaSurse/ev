@@ -1,14 +1,14 @@
 # Hardware Requirements
 
-Ultron auto-detects your hardware and picks a sensible model.
+EV auto-detects your hardware and picks a sensible model.
 
 ## GPU Acceleration
 
-On NVIDIA GPUs Ultron uses CUDA via vLLM or Ollama. On Apple Silicon it uses Metal via the MLX engine. AMD GPUs work through ROCm when vLLM is available.
+On NVIDIA GPUs EV uses CUDA via vLLM or Ollama. On Apple Silicon it uses Metal via the MLX engine. AMD GPUs work through ROCm when vLLM is available.
 
 ## Running Without a GPU
 
-Yes, Ultron supports CPU-only mode. Use llama.cpp as the engine and pick a small model — the 4B model is recommended for speed on CPU. Larger models will load but tokens-per-second drops significantly.
+Yes, EV supports CPU-only mode. Use llama.cpp as the engine and pick a small model — the 4B model is recommended for speed on CPU. Larger models will load but tokens-per-second drops significantly.
 
 ## Memory
 

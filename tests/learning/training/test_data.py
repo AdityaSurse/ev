@@ -5,8 +5,8 @@ from __future__ import annotations
 import time
 from typing import Any, List
 
-from ultron.core.types import StepType, Trace, TraceStep
-from ultron.learning.training.data import TrainingDataMiner
+from ev.core.types import StepType, Trace, TraceStep
+from ev.learning.training.data import TrainingDataMiner
 
 # ---------------------------------------------------------------------------
 # Helpers

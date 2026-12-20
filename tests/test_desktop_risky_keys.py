@@ -29,13 +29,13 @@ if sys.platform != "win32":  # desktop_control binds user32 at import
 # Load desktop_control privately instead of importing it: other tests rely on it
 # not being importable off Windows (pc_control._showing treats that as
 # "not showing"), so it must not be left in sys.modules.
-_spec = importlib.util.find_spec("ultron.server.desktop_control")
+_spec = importlib.util.find_spec("ev.server.desktop_control")
 d = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(d)
 
 if sys.platform != "win32":
     # Undo the stubs so later tests see a normal non-Windows ctypes.
-    sys.modules.pop("ultron.server.desktop_control", None)
+    sys.modules.pop("ev.server.desktop_control", None)
     del ctypes.windll
     for _k, _v in _saved_modules.items():
         if _v is _MISSING:

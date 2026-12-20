@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from ultron.connectors.store import KnowledgeStore
-from ultron.core.registry import ToolRegistry
-from ultron.tools.knowledge_search import KnowledgeSearchTool
+from ev.connectors.store import KnowledgeStore
+from ev.core.registry import ToolRegistry
+from ev.tools.knowledge_search import KnowledgeSearchTool
 
 # ---------------------------------------------------------------------------
 # Fixture
@@ -110,12 +110,12 @@ class TestKnowledgeSearchTool:
     def test_no_store_falls_back_to_default_store(self, tmp_path, monkeypatch):
         """Built with no arguments, the tool searches the default store.
 
-        The server, ``ultron ask`` and the SDK instantiate registry tools
+        The server, ``ev ask`` and the SDK instantiate registry tools
         without arguments, while Data Sources and uploads write to the
         default ``KnowledgeStore()``. The tool used to answer "No knowledge
         store configured." although the documents were there.
         """
-        monkeypatch.setattr("ultron.core.config.DEFAULT_CONFIG_DIR", tmp_path)
+        monkeypatch.setattr("ev.core.config.DEFAULT_CONFIG_DIR", tmp_path)
         with KnowledgeStore() as default:
             default.store(
                 "Quarterly budget review for the Phoenix project.",
@@ -135,7 +135,7 @@ class TestKnowledgeSearchTool:
         def boom(*args, **kwargs):
             raise OSError("disk full")
 
-        monkeypatch.setattr("ultron.tools.knowledge_search.KnowledgeStore", boom)
+        monkeypatch.setattr("ev.tools.knowledge_search.KnowledgeStore", boom)
         tool = KnowledgeSearchTool()
         result = tool.execute(query="kubernetes")
         assert result.success is False
@@ -217,7 +217,7 @@ class TestKnowledgeSearchTool:
         plain import won't re-execute the ``@ToolRegistry.register`` decorator,
         so we explicitly reload the module.
         """
-        mod_name = "ultron.tools.knowledge_search"
+        mod_name = "ev.tools.knowledge_search"
         if mod_name in sys.modules:
             importlib.reload(sys.modules[mod_name])
         else:
@@ -228,7 +228,7 @@ class TestKnowledgeSearchTool:
 
 def test_tool_uses_two_stage_retriever(tmp_path: Path) -> None:
     """KnowledgeSearchTool delegates to TwoStageRetriever when supplied."""
-    from ultron.connectors.retriever import TwoStageRetriever
+    from ev.connectors.retriever import TwoStageRetriever
 
     store = KnowledgeStore(db_path=str(tmp_path / "ts_test.db"))
     store.store(

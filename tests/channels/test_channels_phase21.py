@@ -7,18 +7,18 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ultron.channels._stubs import ChannelStatus
-from ultron.channels.line_channel import LineChannel
-from ultron.channels.mastodon_channel import MastodonChannel
-from ultron.channels.messenger_channel import MessengerChannel
-from ultron.channels.nostr_channel import NostrChannel
-from ultron.channels.reddit_channel import RedditChannel
-from ultron.channels.rocketchat_channel import RocketChatChannel
-from ultron.channels.twitch_channel import TwitchChannel
-from ultron.channels.viber_channel import ViberChannel
-from ultron.channels.xmpp_channel import XMPPChannel
-from ultron.channels.zulip_channel import ZulipChannel
-from ultron.core.registry import ChannelRegistry
+from ev.channels._stubs import ChannelStatus
+from ev.channels.line_channel import LineChannel
+from ev.channels.mastodon_channel import MastodonChannel
+from ev.channels.messenger_channel import MessengerChannel
+from ev.channels.nostr_channel import NostrChannel
+from ev.channels.reddit_channel import RedditChannel
+from ev.channels.rocketchat_channel import RocketChatChannel
+from ev.channels.twitch_channel import TwitchChannel
+from ev.channels.viber_channel import ViberChannel
+from ev.channels.xmpp_channel import XMPPChannel
+from ev.channels.zulip_channel import ZulipChannel
+from ev.core.registry import ChannelRegistry
 
 # (class, registry key, library module name, pip package name)
 CHANNELS = [

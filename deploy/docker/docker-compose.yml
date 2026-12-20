@@ -1,5 +1,5 @@
 services:
-  ultron:
+  ev:
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile
@@ -10,7 +10,7 @@ services:
       - OLLAMA_HOST=http://ollama:11434
       # The container binds 0.0.0.0, so an API key is REQUIRED. Compose fails
       # fast if OPENJARVIS_API_KEY is unset (set it in deploy/docker/.env —
-      # see .env.example, or `export` it). Generate one: `ultron auth generate-key`.
+      # see .env.example, or `export` it). Generate one: `ev auth generate-key`.
       - OPENJARVIS_API_KEY=${OPENJARVIS_API_KEY:?OPENJARVIS_API_KEY must be set (see deploy/docker/.env.example)}
     depends_on:
       ollama:

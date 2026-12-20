@@ -80,7 +80,7 @@ jobs:
         run: |
           uv sync --locked --extra dev --extra desktop --extra inference-cloud --extra inference-google --group desktop-native
           uv run python -c "import sysconfig, openjarvis_rust; assert sysconfig.get_platform() == 'win-amd64'; print('x64 backend and Rust extension import OK')"
-          uv run ultron --version
+          uv run ev --version
           uv run pytest tests/hardware/test_hardware_profiles.py tests/core/test_utils.py -q
 
       - name: Download ARM64 Ollama and stage test bundle
@@ -698,12 +698,12 @@ jobs:
             gh release upload "$STABLE_TAG" "$DOWNLOAD_DIR/$alias" \
               --repo "$GITHUB_REPOSITORY" --clobber
           done <<EOF
-          Ultron_${VERSION}_universal.dmg Ultron_universal.dmg
-          Ultron_${VERSION}_x64-setup.exe Ultron_x64-setup.exe
-          Ultron_${VERSION}_arm64-setup.exe Ultron_arm64-setup.exe
-          Ultron_${VERSION}_amd64.deb Ultron_amd64.deb
-          Ultron-${VERSION}-1.x86_64.rpm Ultron_x86_64.rpm
-          Ultron_${VERSION}_amd64.AppImage Ultron_amd64.AppImage
+          Ev_${VERSION}_universal.dmg Ev_universal.dmg
+          Ev_${VERSION}_x64-setup.exe Ev_x64-setup.exe
+          Ev_${VERSION}_arm64-setup.exe Ev_arm64-setup.exe
+          Ev_${VERSION}_amd64.deb Ev_amd64.deb
+          EV-${VERSION}-1.x86_64.rpm Ev_x86_64.rpm
+          Ev_${VERSION}_amd64.AppImage Ev_amd64.AppImage
           EOF
 
       - name: Publish verified stable release

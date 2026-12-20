@@ -8,9 +8,9 @@ A persistent operative agent that runs on a cron schedule, maintains state acros
 
 ```bash
 git clone https://github.com/codeWithNitish01/OpenUltron.git
-cd OpenUltron
+cd EV
 uv sync --extra dev
-ultron init --preset scheduled-monitor --force
+ev init --preset scheduled-monitor --force
 ```
 
 This writes a pre-configured `~/.openjarvis/config.toml` for the operative agent with scheduling support.
@@ -25,7 +25,7 @@ ollama pull qwen3.5:9b
 ### 3. Index your data
 
 ```bash
-ultron memory index ~/Documents/
+ev memory index ~/Documents/
 ```
 
 The operative agent uses memory to track state across runs, so indexing your data gives it context for the first run.
@@ -33,9 +33,9 @@ The operative agent uses memory to track state across runs, so indexing your dat
 ### 4. Create a scheduled task
 
 ```bash
-ultron scheduler start
+ev scheduler start
 
-ultron scheduler create \
+ev scheduler create \
   --prompt "Check for new emails about Project X and update your notes" \
   --schedule "0 9 * * 1-5" \
   --agent operative \
@@ -74,30 +74,30 @@ Common examples:
 
 ```bash
 # Start the scheduler daemon
-ultron scheduler start
+ev scheduler start
 
 # Create a new scheduled task
-ultron scheduler create \
+ev scheduler create \
   --prompt "Summarize any new research papers in my library" \
   --schedule "0 8 * * *" \
   --agent operative
 
 # List all scheduled tasks
-ultron scheduler list
+ev scheduler list
 
 # View task details and run history
-ultron scheduler status <task-id>
+ev scheduler status <task-id>
 
 # Pause / resume / delete a task
-ultron scheduler pause <task-id>
-ultron scheduler resume <task-id>
-ultron scheduler delete <task-id>
+ev scheduler pause <task-id>
+ev scheduler resume <task-id>
+ev scheduler delete <task-id>
 
 # Run a task immediately (outside its schedule)
-ultron scheduler run <task-id>
+ev scheduler run <task-id>
 
 # Stop the scheduler daemon
-ultron scheduler stop
+ev scheduler stop
 ```
 
 ## Configuration Reference
@@ -152,7 +152,7 @@ default_backend = "sqlite"
 ### Daily inbox monitor
 
 ```bash
-ultron scheduler create \
+ev scheduler create \
   --prompt "Review my recent emails. Flag anything urgent and summarize the rest. Store a daily summary." \
   --schedule "0 9 * * 1-5" \
   --agent operative \
@@ -162,7 +162,7 @@ ultron scheduler create \
 ### Research tracker
 
 ```bash
-ultron scheduler create \
+ev scheduler create \
   --prompt "Search for new papers related to 'efficient transformers'. Compare with papers I've already indexed and note what's new." \
   --schedule "0 8 * * 1" \
   --agent operative \
@@ -172,7 +172,7 @@ ultron scheduler create \
 ### Status reporter
 
 ```bash
-ultron scheduler create \
+ev scheduler create \
   --prompt "Check the project status documents and generate a weekly progress summary. Note any blockers." \
   --schedule "0 17 * * 5" \
   --agent operative \
@@ -190,12 +190,12 @@ The operative agent differs from other agents in that it maintains state across 
 
 ## Troubleshooting
 
-**"Scheduler not running"** -- Start the scheduler daemon with `ultron scheduler start`. It must be running for scheduled tasks to execute.
+**"Scheduler not running"** -- Start the scheduler daemon with `ev scheduler start`. It must be running for scheduled tasks to execute.
 
-**Task doesn't run on time** -- Check that Ollama is running (`ollama serve`). The scheduler triggers the agent, but the agent needs an inference engine. Verify the schedule with `ultron scheduler status <task-id>`.
+**Task doesn't run on time** -- Check that Ollama is running (`ollama serve`). The scheduler triggers the agent, but the agent needs an inference engine. Verify the schedule with `ev scheduler status <task-id>`.
 
 **Agent produces inconsistent results** -- Keep `temperature` at `0.3` or lower for scheduled tasks. Higher temperatures introduce randomness that compounds across runs.
 
-**Memory grows too large** -- Periodically review with `ultron memory stats`. Clear old entries with `ultron memory clear --before 2026-01-01` if needed.
+**Memory grows too large** -- Periodically review with `ev memory stats`. Clear old entries with `ev memory clear --before 2026-01-01` if needed.
 
 **Agent runs too long** -- Reduce `max_turns` or simplify the prompt. The operative agent is thorough and may use all available turns.

@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from ultron.agents._stubs import AgentResult, ToolUsingAgent
-from ultron.core.config import (
+from ev.agents._stubs import AgentResult, ToolUsingAgent
+from ev.core.config import (
     CapabilitiesConfig,
     SecurityConfig,
-    UltronConfig,
+    EvConfig,
 )
-from ultron.core.events import EventBus
-from ultron.core.registry import AgentRegistry
-from ultron.core.types import ToolCall
-from ultron.security import setup_security
-from ultron.security.capabilities import CapabilityPolicy
-from ultron.system import UltronSystem
-from ultron.tools.repl import ReplTool
+from ev.core.events import EventBus
+from ev.core.registry import AgentRegistry
+from ev.core.types import ToolCall
+from ev.security import setup_security
+from ev.security.capabilities import CapabilityPolicy
+from ev.system import EvSystem
+from ev.tools.repl import ReplTool
 
 
 class _ConcreteAgent(ToolUsingAgent):
@@ -76,7 +76,7 @@ def _has_rust() -> bool:
 
 class TestCapabilityPolicyReachesExecutor:
     def test_no_policy_when_caps_disabled(self) -> None:
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.security = SecurityConfig(
             enabled=True,
             capabilities=CapabilitiesConfig(enabled=False),
@@ -94,7 +94,7 @@ class TestCapabilityPolicyReachesExecutor:
         assert agent._executor._capability_policy is None
 
     def test_no_policy_when_security_disabled(self) -> None:
-        cfg = UltronConfig()
+        cfg = EvConfig()
         cfg.security = SecurityConfig(enabled=False)
         engine = _make_mock_engine()
         sec = setup_security(cfg, engine)
@@ -117,10 +117,10 @@ class TestCapabilityPolicyReachesExecutor:
         policy.deny(key, "code:execute")
         limiter = _RecordingLimiter()
         repl = ReplTool()
-        config = UltronConfig()
+        config = EvConfig()
         config.agent.context_from_memory = False
         config.traces.enabled = False
-        system = UltronSystem(
+        system = EvSystem(
             config=config,
             bus=EventBus(),
             engine=_make_mock_engine(),
@@ -142,7 +142,7 @@ class TestCapabilityPolicyReachesExecutor:
     def test_cli_ask_propagates_runtime_identity_and_limiter(self, monkeypatch) -> None:
         import importlib
 
-        ask_module = importlib.import_module("ultron.cli.ask")
+        ask_module = importlib.import_module("ev.cli.ask")
 
         key = "restricted-cli-ask-agent"
         AgentRegistry.register_value(key, _CallingAgent)
@@ -151,11 +151,11 @@ class TestCapabilityPolicyReachesExecutor:
         policy.deny(key, "code:execute")
         limiter = _RecordingLimiter()
         repl = ReplTool()
-        config = UltronConfig()
+        config = EvConfig()
         config.agent.context_from_memory = False
         monkeypatch.setattr(ask_module, "_build_tools", lambda *args: [repl])
         monkeypatch.setattr(
-            "ultron.mcp.loader.load_mcp_tools_from_config",
+            "ev.mcp.loader.load_mcp_tools_from_config",
             lambda *args, **kwargs: ([], []),
         )
 

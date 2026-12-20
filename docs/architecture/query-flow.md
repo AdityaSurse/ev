@@ -1,6 +1,6 @@
 # Query Flow
 
-This page traces the end-to-end journey of a user query through the Ultron system, from the moment it enters the CLI or SDK to the final response and telemetry recording.
+This page traces the end-to-end journey of a user query through the EV system, from the moment it enters the CLI or SDK to the final response and telemetry recording.
 
 ---
 
@@ -19,9 +19,9 @@ sequenceDiagram
     participant TEL as Telemetry
     participant TRC as Trace Collector
 
-    User->>CLI: ultron ask "query" / j.ask("query")
+    User->>CLI: ev ask "query" / j.ask("query")
     CLI->>CFG: load_config()
-    CFG-->>CLI: UltronConfig (hardware, engine defaults)
+    CFG-->>CLI: EvConfig (hardware, engine defaults)
 
     CLI->>CFG: get_engine(config)
     CFG-->>CLI: (engine_key, engine_instance)
@@ -70,7 +70,7 @@ sequenceDiagram
 
 ## Direct Mode vs Agent Mode
 
-Ultron supports two query processing paths, selected by the `--agent` CLI flag or the `agent` parameter in the SDK.
+EV supports two query processing paths, selected by the `--agent` CLI flag or the `agent` parameter in the SDK.
 
 The CLI and SDK have different defaults:
 
@@ -83,12 +83,12 @@ In direct mode, the query goes straight to the inference engine with optional me
 
 ```bash
 # CLI
-ultron ask --agent "" "What is the capital of France?"
+ev ask --agent "" "What is the capital of France?"
 ```
 
 ```python
 # SDK (direct mode is the default)
-j = Ultron()
+j = EV()
 response = j.ask("What is the capital of France?")
 ```
 
@@ -100,8 +100,8 @@ In agent mode, the query is handled by a named agent. The CLI's default `SimpleA
 
 ```bash
 # CLI
-ultron ask "Hello"  # Uses SimpleAgent with the default configuration
-ultron ask --agent orchestrator --tools calculator,think "What is 2^10 + 3^5?"
+ev ask "Hello"  # Uses SimpleAgent with the default configuration
+ev ask --agent orchestrator --tools calculator,think "What is 2^10 + 3^5?"
 ```
 
 ```python
@@ -126,7 +126,7 @@ This step:
 - Detects system hardware (GPU vendor/model, CPU, RAM)
 - Recommends the best inference engine for the detected hardware
 - Overlays any user overrides from the TOML file
-- Returns a `UltronConfig` dataclass with all settings
+- Returns a `EvConfig` dataclass with all settings
 
 ### Step 2: Engine Discovery
 
@@ -161,8 +161,8 @@ for ek, model_ids in all_models.items():
 If no model was explicitly specified, the router policy selects one:
 
 ```python
-from ultron.learning import ensure_registered
-from ultron.learning.router import build_routing_context
+from ev.learning import ensure_registered
+from ev.learning.router import build_routing_context
 ensure_registered()  # Ensure learning policies are registered
 
 policy_key = router_policy or config.learning.routing.policy
@@ -299,12 +299,12 @@ TRACE_COMPLETE      {trace: Trace(...)}
 
 ## SDK Query Flow
 
-The `Ultron` class in `sdk.py` provides the same query flow through a Python API:
+The `EV` class in `sdk.py` provides the same query flow through a Python API:
 
 ```python
-from ultron import Ultron
+from ev import EV
 
-j = Ultron(model="qwen3:8b", engine_key="ollama")
+j = EV(model="qwen3:8b", engine_key="ollama")
 
 # Direct mode
 response = j.ask("Hello")

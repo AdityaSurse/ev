@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from ultron.skills.loader import discover_skills
+from ev.skills.loader import discover_skills
 
 
 def _write_valid_toml_skill(directory: Path, name: str) -> None:

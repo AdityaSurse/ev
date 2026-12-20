@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from ultron.learning.intelligence.orchestrator.grpo_trainer import (
+from ev.learning.intelligence.orchestrator.grpo_trainer import (
     OrchestratorGRPOConfig,
 )
-from ultron.learning.intelligence.orchestrator.types import Episode
+from ev.learning.intelligence.orchestrator.types import Episode
 
 
 class TestOrchestratorGRPOConfig:
@@ -74,7 +74,7 @@ class TestGroupAdvantageNormalization:
 
 class TestRewardIntegration:
     def test_episode_reward(self):
-        from ultron.learning.intelligence.orchestrator.reward import (
+        from ev.learning.intelligence.orchestrator.reward import (
             MultiObjectiveReward,
             Normalizers,
             RewardWeights,
@@ -97,7 +97,7 @@ class TestRewardIntegration:
 
 class TestGRPORegistration:
     def test_registered_in_learning_registry(self):
-        import ultron.learning.intelligence.orchestrator.grpo_trainer  # noqa: F401
-        from ultron.core.registry import LearningRegistry
+        import ev.learning.intelligence.orchestrator.grpo_trainer  # noqa: F401
+        from ev.core.registry import LearningRegistry
 
         assert LearningRegistry.contains("orchestrator_grpo")

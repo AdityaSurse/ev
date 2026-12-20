@@ -1,11 +1,11 @@
 ---
 title: Contributing a Showcase Entry
-description: How to add your setup to the Ultron Showcase
+description: How to add your setup to the EV Showcase
 ---
 
 # Contributing a Showcase Entry
 
-The Showcase exists for one reason: to help a confused, curious, *non-technical* reader figure out whether Ultron is worth their weekend. That goal sets every editorial choice on this page.
+The Showcase exists for one reason: to help a confused, curious, *non-technical* reader figure out whether EV is worth their weekend. That goal sets every editorial choice on this page.
 
 ## The format
 
@@ -51,7 +51,7 @@ These are guardrails, not rules. Break them if you have a reason.
 ### Lead with the outcome, not the technology
 
 ❌ "Multi-channel routing with MCP-backed memory and an orchestrator agent."<br>
-✅ "Ultron answers my Discord messages while I sleep."
+✅ "EV answers my Discord messages while I sleep."
 
 The reader doesn't know what an "orchestrator agent" is yet. They know what a Discord message is.
 
