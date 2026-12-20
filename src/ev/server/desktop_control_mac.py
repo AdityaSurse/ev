@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import collections
+import difflib
 import functools
 import io
 import math
@@ -67,6 +68,7 @@ class _El(NamedTuple):
     password: bool
     w: int = 0
     h: int = 0
+    frontmost: bool = False
 
 
 @dataclass
@@ -83,6 +85,7 @@ class Win:
     y: int = 0
     w: int = 0
     h: int = 0
+    frontmost: bool = False
 
     @property
     def Name(self) -> str:
@@ -113,6 +116,7 @@ _APPS = {
     "notepad": "textedit",
     "textedit": "textedit",
     "terminal": "terminal",
+    "anki": "anki",
 }
 
 _CHROMIUM_HINTS = (
@@ -124,6 +128,21 @@ _CHROMIUM_HINTS = (
     "opera",
     "vivaldi",
 )
+
+_ELECTRON_HINTS = (
+    "vscode",
+    "visual studio code",
+    "electron",
+    "cursor",
+    "windsurf",
+    "slack",
+    "discord",
+    "notion",
+    "obsidian",
+    "spotify",
+)
+
+_ANKI_HINTS = ("anki", "net.ankiweb")
 
 _ROLE_MAP = {
     "AXButton": "Button",
@@ -247,12 +266,14 @@ _MOD_ALIASES = {
 _WIN_TO_MAC_CTRL = {"c", "v", "a", "z", "s", "f", "t", "w", "l"}
 
 _HWNDS: dict[str, Win] = {}
+_WINDOW_LIST: list[Win] = []
 _CACHE: dict[tuple[int, int], tuple[float, list[_El]]] = {}
 _AX_REFS: dict[tuple[int, int, str, str, int, int], Any] = {}
 _TTL_S = 15.0
 _MAX_DEPTH = 25
 _MAX_ELEMENTS = 400
 _WALK_BUDGET_S = 1.5
+_ELECTRON_WAIT_S = 0.3
 
 
 # -- lazy pyobjc imports & permission checks ---------------------------------------
@@ -318,12 +339,27 @@ def _ax_set(el: Any, attr: str, value: Any) -> bool:
         return False
 
 
-def _ax_enable_web(ax_app: Any, bundle_id: str, app_name: str) -> None:
-    """Ask Chromium and Electron apps to expose their accessibility tree."""
+def _is_electron_app(bundle_id: str, app_name: str) -> bool:
+    ident = f"{bundle_id} {app_name}".lower()
+    return any(h in ident for h in _ELECTRON_HINTS) or ident.strip() == "code"
+
+
+def _is_anki_app(bundle_id: str, app_name: str) -> bool:
+    ident = f"{bundle_id} {app_name}".lower()
+    return any(h in ident for h in _ANKI_HINTS)
+
+
+def _ax_enable_web(ax_app: Any, bundle_id: str, app_name: str) -> bool:
+    """Ask Chromium and Electron apps to expose their accessibility tree.
+    Returns True if Electron/Chromium hints matched."""
     _ax_set(ax_app, "AXManualAccessibility", True)
     ident = f"{bundle_id} {app_name}".lower()
-    if any(h in ident for h in _CHROMIUM_HINTS):
+    is_web = any(h in ident for h in _CHROMIUM_HINTS) or _is_electron_app(
+        bundle_id, app_name
+    )
+    if is_web:
         _ax_set(ax_app, "AXEnhancedUserInterface", True)
+    return is_web
 
 
 def _ax_rect(el: Any) -> tuple[int, int, int, int] | None:
@@ -356,19 +392,78 @@ def _ax_name(el: Any) -> str:
     return ""
 
 
+def _ax_window_infos(pid: int, bundle_id: str = "", app_name: str = "") -> list[dict[str, Any]]:
+    """Return AXWindows metadata (element, index, title, rect) for *pid*."""
+    trusted, _ = check_accessibility()
+    if not trusted:
+        return []
+    try:
+        _, AS, _ = _imports()
+        ax_app = AS.AXUIElementCreateApplication(pid)
+        _ax_enable_web(ax_app, bundle_id, app_name)
+        wins = _ax_get(ax_app, "AXWindows") or []
+        out: list[dict[str, Any]] = []
+        for idx, w in enumerate(wins):
+            title = str(_ax_get(w, "AXTitle") or "").strip()
+            rect = _ax_rect(w)
+            out.append({"el": w, "index": idx, "title": title, "rect": rect})
+        return out
+    except Exception:
+        return []
+
+
+def _match_ax_window(
+    ax_infos: list[dict[str, Any]],
+    title: str,
+    x: int,
+    y: int,
+    w: int,
+    h: int,
+    fallback_idx: int = 0,
+) -> dict[str, Any] | None:
+    """Match a Quartz window to its corresponding AXWindow entry."""
+    if not ax_infos:
+        return None
+    title_l = title.strip().lower()
+    if title_l:
+        for info in ax_infos:
+            if info["title"].strip().lower() == title_l:
+                return info
+    if w > 0 and h > 0:
+        best_rect: tuple[int, dict[str, Any]] | None = None
+        for info in ax_infos:
+            rect = info.get("rect")
+            if not rect:
+                continue
+            rx, ry, rw, rh = rect
+            dist = abs(rx - x) + abs(ry - y) + abs(rw - w) + abs(rh - h)
+            if dist <= 60 and (best_rect is None or dist < best_rect[0]):
+                best_rect = (dist, info)
+        if best_rect is not None:
+            return best_rect[1]
+    if title_l:
+        for info in ax_infos:
+            at = info["title"].strip().lower()
+            if at and (title_l in at or at in title_l):
+                return info
+    if 0 <= fallback_idx < len(ax_infos):
+        return ax_infos[fallback_idx]
+    return ax_infos[0]
+
+
 def _ax_window_for(win: Win) -> Any:
-    """Return the AXUIElement for *win* (focused window or AXWindows[index])."""
+    """Return the AXUIElement for *win*, matching by title/rect before index."""
     _, AS, _ = _imports()
+    ax_infos = _ax_window_infos(win.pid, win.bundle_id, win.app_name)
+    match = _match_ax_window(
+        ax_infos, win.title, win.x, win.y, win.w, win.h, fallback_idx=win.index
+    )
+    if match is not None:
+        return match["el"]
     ax_app = AS.AXUIElementCreateApplication(win.pid)
-    _ax_enable_web(ax_app, win.bundle_id, win.app_name)
-    wins = _ax_get(ax_app, "AXWindows")
-    if wins and 0 <= win.index < len(wins):
-        return wins[win.index]
     focused = _ax_get(ax_app, "AXFocusedWindow")
     if focused is not None:
         return focused
-    if wins:
-        return wins[0]
     return None
 
 
@@ -427,13 +522,13 @@ def _automated(pid: int) -> bool:
         return False
 
 
-def _quartz_windows() -> dict[int, list[dict[str, Any]]]:
-    """On-screen normal layer-0 windows grouped by owning PID."""
+def _quartz_windows_ordered() -> list[dict[str, Any]]:
+    """On-screen normal layer-0 windows in front-to-back order."""
     _, _, Quartz = _imports()
     info = Quartz.CGWindowListCopyWindowInfo(
         Quartz.kCGWindowListOptionOnScreenOnly, Quartz.kCGNullWindowID
     ) or []
-    by_pid: dict[int, list[dict[str, Any]]] = {}
+    out: list[dict[str, Any]] = []
     for item in info:
         if item.get("kCGWindowLayer", 0) != 0:
             continue
@@ -443,8 +538,9 @@ def _quartz_windows() -> dict[int, list[dict[str, Any]]]:
         h = int(bounds.get("Height", 0) or 0)
         if not pid or w < 40 or h < 40:
             continue
-        by_pid.setdefault(pid, []).append(
+        out.append(
             {
+                "pid": pid,
                 "window_id": int(item.get("kCGWindowNumber", 0) or 0),
                 "title": str(item.get("kCGWindowName", "") or ""),
                 "owner": str(item.get("kCGWindowOwnerName", "") or ""),
@@ -453,6 +549,16 @@ def _quartz_windows() -> dict[int, list[dict[str, Any]]]:
                 "w": w,
                 "h": h,
             }
+        )
+    return out
+
+
+def _quartz_windows() -> dict[int, list[dict[str, Any]]]:
+    """On-screen normal layer-0 windows grouped by owning PID (front-to-back per PID)."""
+    by_pid: dict[int, list[dict[str, Any]]] = {}
+    for entry in _quartz_windows_ordered():
+        by_pid.setdefault(entry["pid"], []).append(
+            {k: v for k, v in entry.items() if k != "pid"}
         )
     return by_pid
 
@@ -469,7 +575,9 @@ def _front_pid() -> int:
     return int(front.processIdentifier()) if front is not None else 0
 
 
-def _make_win(app: Any, idx: int, meta: dict[str, Any]) -> Win:
+def _make_win(
+    app: Any, idx: int, meta: dict[str, Any], *, frontmost: bool = False
+) -> Win:
     pid = int(app.processIdentifier())
     name = str(app.localizedName() or meta.get("owner") or "")
     bundle = str(app.bundleIdentifier() or "")
@@ -485,12 +593,236 @@ def _make_win(app: Any, idx: int, meta: dict[str, Any]) -> Win:
         y=meta.get("y", 0),
         w=meta.get("w", 0),
         h=meta.get("h", 0),
+        frontmost=frontmost,
     )
 
 
+def list_windows(include_ax_titles: bool = True) -> list[Win]:
+    """Return every visible non-EV window ordered front to back, merged with AXWindows titles."""
+    global _WINDOW_LIST
+    Cocoa, _, _ = _imports()
+    my_pid = psutil.Process().pid
+    fg_pid = _front_pid()
+    raw_wins = _quartz_windows_ordered()
+    ax_by_pid: dict[int, list[dict[str, Any]]] = {}
+    app_by_pid: dict[int, Any] = {}
+    seen_per_pid: dict[int, int] = {}
+    result: list[Win] = []
+    marked_front = False
+
+    for entry in raw_wins:
+        pid = entry["pid"]
+        if pid == my_pid or _automated(pid):
+            continue
+        if pid not in app_by_pid:
+            app_by_pid[pid] = (
+                Cocoa.NSRunningApplication.runningApplicationWithProcessIdentifier_(pid)
+            )
+        app = app_by_pid[pid]
+        app_name = (
+            str(app.localizedName() or entry["owner"] or "")
+            if app is not None
+            else str(entry["owner"] or "")
+        )
+        bundle = str(app.bundleIdentifier() or "") if app is not None else ""
+        if app_name == "EV":
+            continue
+        per_idx = seen_per_pid.get(pid, 0)
+        seen_per_pid[pid] = per_idx + 1
+
+        title = entry["title"].strip()
+        ax_idx = per_idx
+        if include_ax_titles:
+            if pid not in ax_by_pid:
+                ax_by_pid[pid] = _ax_window_infos(pid, bundle, app_name)
+            matched_ax = _match_ax_window(
+                ax_by_pid[pid],
+                title,
+                entry["x"],
+                entry["y"],
+                entry["w"],
+                entry["h"],
+                fallback_idx=per_idx,
+            )
+            if matched_ax is not None:
+                ax_idx = matched_ax["index"]
+                if matched_ax["title"]:
+                    title = matched_ax["title"]
+        if title == "EV":
+            continue
+        if not title:
+            title = app_name
+        is_front = not marked_front and pid == fg_pid
+        if is_front:
+            marked_front = True
+        result.append(
+            Win(
+                pid=pid,
+                index=ax_idx,
+                title=title,
+                app_name=app_name,
+                bundle_id=bundle,
+                window_id=entry["window_id"],
+                x=entry["x"],
+                y=entry["y"],
+                w=entry["w"],
+                h=entry["h"],
+                frontmost=is_front,
+            )
+        )
+
+    # Mark frontmost fallback if front_pid had no layer-0 window matched yet
+    if result and not any(w.frontmost for w in result):
+        result[0].frontmost = True
+
+    _WINDOW_LIST = result
+    return result
+
+
+def format_windows(wins: list[Win] | None = None) -> list[dict[str, Any]]:
+    """Return numbered window dicts suitable for tool output and prompts."""
+    items = wins if wins is not None else list_windows()
+    return [
+        {
+            "id": i,
+            "app": w.app_name,
+            "title": w.title,
+            "pos": [w.x, w.y],
+            "size": [w.w, w.h],
+            "frontmost": w.frontmost,
+        }
+        for i, w in enumerate(items, 1)
+    ]
+
+
+def window_by_number(n: int) -> Win | None:
+    """Return the 1-indexed window from the latest list_windows() snapshot."""
+    if not _WINDOW_LIST:
+        list_windows()
+    if 1 <= n <= len(_WINDOW_LIST):
+        return _WINDOW_LIST[n - 1]
+    return None
+
+
+def _score_window(win: Win, query: str) -> tuple[int, int]:
+    """Score (title_score, total_score) for matching *query* against *win*."""
+    q = query.lower().strip()
+    if not q:
+        return (0, 0)
+    alias = _APPS.get(q, q).lower().strip()
+    app_l = win.app_name.lower().strip()
+    title_l = win.title.lower().strip()
+    bundle_l = win.bundle_id.lower().strip()
+    tokens = [t for t in re.split(r"[\s\-—–_:./\\,]+", q) if len(t) >= 2]
+
+    # Exact/alias app matches
+    app_exact = app_l == alias or app_l == q
+    app_partial = (
+        app_exact
+        or (bool(alias) and alias in app_l)
+        or (bool(q) and q in app_l)
+        or (bool(alias) and alias in bundle_l)
+        or (bool(q) and q in bundle_l)
+        or (q in ("vs code", "vscode", "code") and ("vscode" in bundle_l or app_l == "code"))
+    )
+
+    title_score = 0
+    if title_l == q:
+        title_score = 100
+    elif tokens and all(t in title_l for t in tokens):
+        title_score = 80
+    elif q in title_l and title_l != app_l:
+        title_score = 70
+    elif tokens:
+        hits = sum(1 for t in tokens if t in title_l)
+        if hits:
+            title_score = 20 + hits * 15
+    if title_score == 0 and len(q) >= 3:
+        ratio = difflib.SequenceMatcher(None, q, title_l).ratio()
+        if ratio >= 0.65:
+            title_score = int(ratio * 45)
+
+    app_score = 60 if app_exact else 40 if app_partial else 0
+    if app_score == 0 and len(q) >= 3:
+        ratio = difflib.SequenceMatcher(None, q, app_l).ratio()
+        if ratio >= 0.72:
+            app_score = int(ratio * 35)
+
+    # Also match multi-word queries that combine app name + title words (e.g. "VS Code hello.py")
+    combined_bonus = 0
+    if app_partial and tokens:
+        extra_hits = sum(1 for t in tokens if t in title_l and t not in app_l)
+        combined_bonus = extra_hits * 25
+        if extra_hits:
+            title_score = max(title_score, 50 + extra_hits * 15)
+
+    total = title_score + app_score + combined_bonus
+    if title_score == 0 and app_score == 0:
+        return (0, 0)
+    return (title_score, total)
+
+
+def match_windows(
+    query: str, wins: list[Win] | None = None
+) -> tuple[Win | None, list[Win]]:
+    """Match *query* against visible windows.
+
+    Returns (chosen, ambiguous):
+    - If one window has the best title match (or best total score), returns (win, []).
+    - If several tie and one is frontmost, returns (frontmost_win, []).
+    - If several tie and none is frontmost, returns (None, tied_wins).
+    - If nothing matches, returns (None, []).
+    """
+    q = (query or "").strip()
+    if not q:
+        front = _front()
+        return (front, [])
+    # Direct window reference "#2"
+    if m := re.fullmatch(r"#(\d+)", q):
+        win = window_by_number(int(m.group(1)))
+        return (win, [])
+
+    pool = wins if wins is not None else list_windows()
+    scored: list[tuple[int, int, Win]] = []
+    for w in pool:
+        ts, total = _score_window(w, q)
+        if total > 0:
+            scored.append((ts, total, w))
+    if not scored:
+        return (None, [])
+
+    # Sort best title match first, then total score, then frontmost
+    scored.sort(key=lambda item: (item[0], item[1], int(item[2].frontmost)), reverse=True)
+    best_ts, best_total = scored[0][0], scored[0][1]
+    tied = [item[2] for item in scored if item[0] == best_ts and item[1] == best_total]
+    if len(tied) == 1:
+        return (tied[0], [])
+    front_tied = [w for w in tied if w.frontmost]
+    if len(front_tied) == 1:
+        return (front_tied[0], [])
+    return (None, tied)
+
+
+def format_ambiguity_prompt(wins: list[Win]) -> str:
+    """Ask the user which matching window they meant, listing titles."""
+    listing = ", ".join(
+        f'"{w.title}" ({w.app_name})' if w.title != w.app_name else f'"{w.app_name}"'
+        for w in wins[:6]
+    )
+    return f"Multiple matching windows are open: {listing}. Which one should I use?"
+
+
 def _find_hwnd(want: str, alias: str, min_rank: int = 1) -> Win | None:
-    """Find a running macOS app window by localized name (case-insensitive, fuzzy)."""
+    """Find a running macOS app window by name/title (case-insensitive, fuzzy)."""
     want_l = want.lower().strip()
+    if min_rank <= 1:
+        chosen, ambiguous = match_windows(want_l)
+        if chosen is not None:
+            _HWNDS[want_l] = chosen
+            return chosen
+        if ambiguous:
+            return None
+
     alias_l = (alias or want_l).lower().strip()
     my_pid = psutil.Process().pid
     fg_pid = _front_pid()
@@ -530,7 +862,7 @@ def _find_hwnd(want: str, alias: str, min_rank: int = 1) -> Win | None:
             )
             if rank < min_rank:
                 continue
-            cand = (rank, pid == fg_pid, _make_win(app, idx, meta))
+            cand = (rank, pid == fg_pid, _make_win(app, idx, meta, frontmost=pid == fg_pid))
             if best is None or (cand[0], cand[1]) > (best[0], best[1]):
                 best = cand
     if best is not None:
@@ -552,22 +884,24 @@ def _front() -> Win | None:
         pid = int(front.processIdentifier())
         if pid != my_pid:
             entries = qwins.get(pid) or [{"title": str(front.localizedName() or "")}]
-            return _make_win(front, 0, entries[0])
+            return _make_win(front, 0, entries[0], frontmost=True)
     # Fallback: first visible non-EV window
     for pid, entries in qwins.items():
         if pid == my_pid or _automated(pid):
             continue
         app = Cocoa.NSRunningApplication.runningApplicationWithProcessIdentifier_(pid)
         if app is not None:
-            return _make_win(app, 0, entries[0])
+            return _make_win(app, 0, entries[0], frontmost=True)
     return None
 
 
 def _window(app: str) -> Win | None:
-    want = (app or "").lower().strip()
-    if not want or want in {"active", "current", "this"}:
+    want = (app or "").strip()
+    if not want or want.lower() in {"active", "current", "this"}:
         return _front()
-    return _find_hwnd(want, _APPS.get(want, want))
+    if m := re.fullmatch(r"#(\d+)", want):
+        return window_by_number(int(m.group(1)))
+    return _find_hwnd(want.lower(), _APPS.get(want.lower(), want.lower()))
 
 
 def app_window(app: str) -> Win | None:
@@ -578,26 +912,108 @@ def app_window(app: str) -> Win | None:
 # -- focus -------------------------------------------------------------------------
 
 
+def _same_ax_window(ax_a: Any, ax_b: Any, win: Win) -> bool:
+    """Return True if *ax_a* and *ax_b* refer to the same window."""
+    if ax_a is None or ax_b is None:
+        return False
+    if ax_a is ax_b:
+        return True
+    try:
+        from CoreFoundation import CFEqual
+
+        if CFEqual(ax_a, ax_b):
+            return True
+    except Exception:
+        pass
+    try:
+        if ax_a == ax_b:
+            return True
+    except Exception:
+        pass
+    ta = str(_ax_get(ax_a, "AXTitle") or "").strip().lower()
+    tb = str(_ax_get(ax_b, "AXTitle") or "").strip().lower()
+    ra = _ax_rect(ax_a)
+    rb = _ax_rect(ax_b)
+    if ta and tb and ta == tb:
+        if ra and rb:
+            dist = sum(abs(a - b) for a, b in zip(ra, rb))
+            return dist <= 30
+        return True
+    if ra and rb:
+        dist = sum(abs(a - b) for a, b in zip(ra, rb))
+        if dist <= 16:
+            return True
+    # Fallback against Win metadata if both rects agree
+    if ra and win.w > 0 and win.h > 0:
+        dist = abs(ra[0] - win.x) + abs(ra[1] - win.y) + abs(ra[2] - win.w) + abs(ra[3] - win.h)
+        if dist <= 16 and (not tb or ta == tb):
+            return True
+    return False
+
+
+def _is_window_focused(win: Win, ax_win: Any) -> bool:
+    """Verify the app is frontmost AND AXFocusedWindow is *win*."""
+    if _front_pid() != win.pid:
+        return False
+    trusted, _ = check_accessibility()
+    if not trusted or ax_win is None:
+        return True
+    try:
+        _, AS, _ = _imports()
+        ax_app = AS.AXUIElementCreateApplication(win.pid)
+        focused = _ax_get(ax_app, "AXFocusedWindow")
+        if focused is None:
+            # If the app only exposes a single window, frontmost app is enough.
+            wins = _ax_get(ax_app, "AXWindows") or []
+            return len(wins) <= 1
+        return _same_ax_window(focused, ax_win, win)
+    except Exception:
+        return False
+
+
 def focus(win: Win | int) -> bool:
-    """Activate *win*'s app and AXRaise/AXMain the window. True only if frontmost."""
+    """Activate *win*'s app, AXRaise + AXMain + AXFocused, verify AXFocusedWindow.
+
+    Retries twice; as a last resort clicks the middle of the window's title bar
+    with CGEvent. Returns True only when focus is confirmed.
+    """
     if not isinstance(win, Win):
         return False
     Cocoa, AS, _ = _imports()
     app = Cocoa.NSRunningApplication.runningApplicationWithProcessIdentifier_(win.pid)
     if app is None:
         return False
-    app.activateWithOptions_(Cocoa.NSApplicationActivateIgnoringOtherApps)
     trusted, _ = check_accessibility()
-    if trusted:
-        ax_win = _ax_window_for(win)
-        if ax_win is not None:
-            try:
-                AS.AXUIElementPerformAction(ax_win, "AXRaise")
-            except Exception:
-                pass
-            _ax_set(ax_win, "AXMain", True)
-    time.sleep(0.15)
-    return _front_pid() == win.pid
+    ax_win = _ax_window_for(win) if trusted else None
+
+    for attempt in range(3):
+        app.activateWithOptions_(Cocoa.NSApplicationActivateIgnoringOtherApps)
+        if trusted:
+            if ax_win is None:
+                ax_win = _ax_window_for(win)
+            if ax_win is not None:
+                try:
+                    AS.AXUIElementPerformAction(ax_win, "AXRaise")
+                except Exception:
+                    pass
+                _ax_set(ax_win, "AXMain", True)
+                _ax_set(ax_win, "AXFocused", True)
+        time.sleep(0.15 + attempt * 0.05)
+        if _is_window_focused(win, ax_win):
+            return True
+
+    # Last resort: click the middle of the window's title bar with CGEvent
+    if win.w > 40 and win.h > 40:
+        title_x = int(win.x + win.w // 2)
+        title_y = int(win.y + min(14, max(8, win.h // 20)))
+        click_at(title_x, title_y)
+        time.sleep(0.2)
+        if trusted and ax_win is None:
+            ax_win = _ax_window_for(win)
+        if _is_window_focused(win, ax_win):
+            return True
+
+    return False
 
 
 # -- real input (Quartz CGEvent) ---------------------------------------------------
@@ -983,22 +1399,9 @@ def switch_to_tab(
 # -- Accessibility snapshot --------------------------------------------------------
 
 
-def _snapshot(win: Win, fresh: bool = False, unnamed: bool = False) -> list[_El]:
-    """Breadth-first AXUIElement walk: max depth 25, max 400 elements, 1.5 s budget."""
-    trusted, _ = check_accessibility()
-    if not trusted:
-        return []
-    key = win.NativeWindowHandle
-    now = time.monotonic()
-    hit = _CACHE.get(key)
-    if hit and not fresh and not unnamed and now - hit[0] < _TTL_S:
-        return hit[1]
-
+def _walk_snapshot(win: Win, ax_win: Any, unnamed: bool = False) -> list[_El]:
+    """Single breadth-first AXUIElement walk of *ax_win*."""
     _, _, Quartz = _imports()
-    ax_win = _ax_window_for(win)
-    if ax_win is None:
-        return []
-
     disp = Quartz.CGMainDisplayID()
     sw = Quartz.CGDisplayPixelsWide(disp)
     sh = Quartz.CGDisplayPixelsHigh(disp)
@@ -1009,6 +1412,7 @@ def _snapshot(win: Win, fresh: bool = False, unnamed: bool = False) -> list[_El]
     else:
         wl, wt, wr, wb = 0, 0, sw, sh
 
+    is_anki = _is_anki_app(win.bundle_id, win.app_name)
     deadline = time.monotonic() + _WALK_BUDGET_S
     q: collections.deque[tuple[Any, int]] = collections.deque([(ax_win, 0)])
     els: list[_El] = []
@@ -1032,13 +1436,14 @@ def _snapshot(win: Win, fresh: bool = False, unnamed: bool = False) -> list[_El]
                 if rect:
                     rx, ry, rw, rh = rect
                     cx, cy = rx + rw // 2, ry + rh // 2
+                    pad = 24 if is_anki else 8
                     on_screen = (
                         rw > 0
                         and rh > 0
                         and 0 <= cx <= sw
                         and 0 <= cy <= sh
-                        and wl - 8 <= cx <= wr + 8
-                        and wt - 8 <= cy <= wb + 8
+                        and wl - pad <= cx <= wr + pad
+                        and wt - pad <= cy <= wb + pad
                     )
                     if on_screen:
                         kind = "Heading" if is_heading else _ROLE_MAP[role]
@@ -1048,15 +1453,108 @@ def _snapshot(win: Win, fresh: bool = False, unnamed: bool = False) -> list[_El]
                             el = _El(name, kind, cx, cy, is_pw, rw, rh)
                             els.append(el)
                             _AX_REFS[(win.pid, win.index, name, kind, cx, cy)] = node
+                elif is_anki and role == "AXButton":
+                    # Qt/Anki sometimes exposes AXButton names without rects on children.
+                    name = _ax_name(node)
+                    if name:
+                        cx = win.x + win.w // 2 if win.w else 0
+                        cy = win.y + win.h // 2 if win.h else 0
+                        el = _El(name, "Button", cx, cy, False, 0, 0)
+                        els.append(el)
+                        _AX_REFS[(win.pid, win.index, name, "Button", cx, cy)] = node
         if depth < _MAX_DEPTH:
             kids = _ax_get(node, "AXChildren")
             if kids:
                 for child in kids:
                     q.append((child, depth + 1))
+    return els
+
+
+def _snapshot(win: Win, fresh: bool = False, unnamed: bool = False) -> list[_El]:
+    """Breadth-first AXUIElement walk with Electron 300ms retry and Anki Qt handling."""
+    trusted, _ = check_accessibility()
+    if not trusted:
+        return []
+    key = win.NativeWindowHandle
+    now = time.monotonic()
+    hit = _CACHE.get(key)
+    if hit and not fresh and not unnamed and now - hit[0] < _TTL_S:
+        return hit[1]
+
+    _, AS, _ = _imports()
+    if _is_electron_app(win.bundle_id, win.app_name):
+        ax_app = AS.AXUIElementCreateApplication(win.pid)
+        _ax_set(ax_app, "AXManualAccessibility", True)
+        _ax_set(ax_app, "AXEnhancedUserInterface", True)
+
+    ax_win = _ax_window_for(win)
+    if ax_win is None:
+        return []
+
+    els = _walk_snapshot(win, ax_win, unnamed=unnamed)
+    # VS Code / Electron apps populate their AX tree asynchronously after
+    # AXManualAccessibility=True: wait 300 ms and read again if sparse (< 10).
+    if _is_electron_app(win.bundle_id, win.app_name) and len(els) < 10:
+        time.sleep(_ELECTRON_WAIT_S)
+        ax_win = _ax_window_for(win) or ax_win
+        els = _walk_snapshot(win, ax_win, unnamed=unnamed)
+
+    # Anki (Qt): if the matched window gave no elements, scan AXWindows for AXButtons.
+    if _is_anki_app(win.bundle_id, win.app_name) and not els:
+        for info in _ax_window_infos(win.pid, win.bundle_id, win.app_name):
+            cand = _walk_snapshot(win, info["el"], unnamed=unnamed)
+            if cand:
+                els = cand
+                break
 
     if not unnamed:
         _CACHE[key] = (now, els)
     return els
+
+
+def focus_editor(win: Win) -> bool:
+    """Place the cursor in the main AXTextArea / editor of *win* before typing.
+
+    Leaves focus alone if an editable non-password field is already focused,
+    if a modal dialog/sheet is open over *win*, or if *win* is a browser.
+    """
+    if is_browser_window(win) or _dialogs(win):
+        return False
+    trusted, _ = check_accessibility()
+    if not trusted:
+        return False
+    cur = _focused_ax_element(win)
+    if cur is not None:
+        role = str(_ax_get(cur, "AXRole") or "")
+        subrole = str(_ax_get(cur, "AXSubrole") or "")
+        if subrole == "AXSecureTextField":
+            return False
+        if role in ("AXTextArea", "AXTextField", "AXSearchField", "AXComboBox"):
+            return True
+
+    # Find the main AXTextArea (or largest non-password Edit control) in win.
+    els = _snapshot(win, fresh=True, unnamed=True)
+    candidates: list[tuple[int, int, _El, Any]] = []
+    for e in els:
+        if e.password or e.type != "Edit":
+            continue
+        ax_el = _AX_REFS.get((win.pid, win.index, e.name, e.type, e.x, e.y))
+        role = str(_ax_get(ax_el, "AXRole") or "") if ax_el is not None else ""
+        area = e.w * e.h
+        if role == "AXTextArea" or area >= 4000:
+            candidates.append((1 if role == "AXTextArea" else 0, area, e, ax_el))
+    if not candidates:
+        return False
+    candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    _, _, el, ax_el = candidates[0]
+    if ax_el is not None and _ax_set(ax_el, "AXFocused", True):
+        time.sleep(0.05)
+        return True
+    if el.x > 0 and el.y > 0:
+        click_at(el.x, el.y)
+        time.sleep(0.05)
+        return True
+    return False
 
 
 def _texts(win: Win, limit: int = 15) -> list[str]:
@@ -1171,10 +1669,15 @@ _POINT_PROMPT = (
     "Small numbered blue tags mark the clickable things in this screenshot of a window. "
     'Which tag number is on: "{t}"? Reply with only the number, or NONE if it isn\'t there.'
 )
+_COORD_PROMPT = (
+    'This is a single window screenshot ({w}x{h} pixels). Where is "{t}"? '
+    "Reply with ONLY two integers 'x y' for its center in this image, or NONE if it isn't there."
+)
 
 
 def _locate(win: Win, target: str) -> tuple[tuple[int, int] | None, str]:
-    """Locate a described target via set-of-marks screenshot (single window only)."""
+    """Locate a described target via set-of-marks screenshot (single window only),
+    falling back to direct pixel coordinates when the AX tree is empty (e.g. Anki/Qt)."""
     from PIL import ImageDraw, ImageFont
 
     from ev.server import vision_mode
@@ -1184,6 +1687,29 @@ def _locate(win: Win, target: str) -> tuple[tuple[int, int] | None, str]:
         return None, err
 
     marks = [e for e in _snapshot(win, fresh=True, unnamed=True) if e.type != "Heading"][:150]
+    if not marks:
+        orig_w, orig_h = img.width, img.height
+        k = min(1.0, 1600 / orig_w)
+        send_img = img.resize((round(orig_w * k), round(img.height * k))) if k < 1 else img
+        buf = io.BytesIO()
+        send_img.save(buf, "JPEG", quality=85)
+        said = vision_mode.look(
+            base64.b64encode(buf.getvalue()).decode(),
+            target,
+            prompt=_COORD_PROMPT.format(w=send_img.width, h=send_img.height, t=target),
+            local=False,
+            prefer="nano-omni",
+        )
+        m = re.search(r"(\d+)\s*[,\s]\s*(\d+)", said or "")
+        if not m:
+            return None, ""
+        ix, iy = int(m.group(1)), int(m.group(2))
+        if not (0 <= ix <= send_img.width and 0 <= iy <= send_img.height):
+            return None, ""
+        scale_x = (win.w or orig_w) / max(1, send_img.width)
+        scale_y = (win.h or orig_h) / max(1, send_img.height)
+        return (round(win.x + ix * scale_x), round(win.y + iy * scale_y)), ""
+
     scale_x = img.width / max(1, win.w) if win.w else 1.0
     scale_y = img.height / max(1, win.h) if win.h else 1.0
     draw, font = ImageDraw.Draw(img), ImageFont.load_default(size=15)

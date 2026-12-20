@@ -19,6 +19,22 @@ TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "desktop_windows",
+            "description": "List every visible window ordered front to back, numbered with app name, title, "
+            "position/size, and whether it is frontmost. Pass select (number or app/title) to focus that window.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "select": {
+                        "description": "Optional 1-based window number or app/title query to focus."
+                    }
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "desktop_elements",
             "description": "List the buttons, links, menus, fields and section headings visible in a desktop app window "
             "(any app, incl. the browser's own prompts), numbered in page order. Use before desktop_click. The numbers are only ids: "
@@ -241,6 +257,12 @@ press = _backend.press
 click_at = _backend.click_at
 type_text = _backend.type_text
 aim = _backend.aim
+list_windows = getattr(_backend, "list_windows", None)
+format_windows = getattr(_backend, "format_windows", None)
+window_by_number = getattr(_backend, "window_by_number", None)
+match_windows = getattr(_backend, "match_windows", None)
+format_ambiguity_prompt = getattr(_backend, "format_ambiguity_prompt", None)
+focus_editor = getattr(_backend, "focus_editor", None)
 
 
 def _sync_glide() -> None:
@@ -377,6 +399,45 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
         return err
 
     app = str(args.get("app", "") or "")
+    if name == "desktop_windows":
+        if list_windows is None or format_windows is None:
+            return "Window listing is currently implemented for macOS."
+        sel = args.get("select")
+        if sel is not None and str(sel).strip() != "":
+            s_str = str(sel).strip()
+            win = None
+            ambiguous: list[Any] = []
+            if isinstance(sel, int) or re.fullmatch(r"#?\d+", s_str):
+                num = int(s_str.lstrip("#"))
+                win = window_by_number(num) if window_by_number else None
+                if win is None:
+                    return f"There is no window #{num}. Call desktop_windows to see the numbered list."
+            elif match_windows is not None:
+                win, ambiguous = match_windows(s_str)
+            if ambiguous and format_ambiguity_prompt is not None:
+                return format_ambiguity_prompt(ambiguous)
+            if win is None:
+                return f"I can't see a window matching {s_str}."
+            if not focus(win):
+                return f"Couldn't confirm focus on {win.Name}, so I didn't switch."
+            return f'Focused window "{win.title}" ({win.app_name}).'
+        return {"windows": format_windows()}
+
+    if (
+        sys.platform == "darwin"
+        and app
+        and not re.fullmatch(r"#\d+", app.strip())
+        and app.lower().strip() not in {"active", "current", "this"}
+        and match_windows is not None
+        and format_ambiguity_prompt is not None
+    ):
+        matched_win, ambiguous = match_windows(app)
+        if ambiguous:
+            return format_ambiguity_prompt(ambiguous)
+        win_override = matched_win
+    else:
+        win_override = None
+
     if name == "desktop_keys":
         combo = str(args.get("keys", "")).strip().lower().replace(" ", "")
         if _risky_combo(combo):
@@ -387,7 +448,7 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 "args": {"keys": combo, "app": app},
             }
         if combo in _SUBMIT_KEYS:
-            win = _window(app)
+            win = win_override if win_override is not None else _window(app)
             why = _enter_sends(win) if win is not None else ""
             if why:
                 return {
@@ -399,7 +460,7 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 }
         return execute("keys", {"keys": combo, "app": app})
 
-    win = _window(app)
+    win = win_override if win_override is not None else _window(app)
     if win is None:
         return f"I can't see a window for {app}. Is it open?"
 
@@ -464,10 +525,13 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 return f"I couldn't find a field called {field} in {win.Name}."
             if ctrl.password:
                 return "That's a password field, so I won't type into it. Please type it yourself."
-            focus(win)
+            if not focus(win):
+                return f"Couldn't confirm focus on {win.Name}, so I didn't type."
             _backend.click_element(win, ctrl)
         elif not focus(win):
-            return f"macOS wouldn't let me focus {win.Name}."
+            return f"Couldn't confirm focus on {win.Name}, so I didn't type."
+        elif focus_editor is not None:
+            focus_editor(win)
         if _backend.is_focused_password(win):
             return "The focused field is a password field, so I won't type into it."
         if GLIDE and not field:
@@ -492,10 +556,27 @@ def execute(action: str, args: dict[str, Any]) -> str:
     if err := _check_ax():
         return err
 
-    win = _window(args.get("app", ""))
+    app_arg = str(args.get("app", "") or "")
+    win = None
+    if (
+        sys.platform == "darwin"
+        and app_arg
+        and not re.fullmatch(r"#\d+", app_arg.strip())
+        and app_arg.lower().strip() not in {"active", "current", "this"}
+        and match_windows is not None
+        and format_ambiguity_prompt is not None
+    ):
+        win, ambiguous = match_windows(app_arg)
+        if ambiguous:
+            return format_ambiguity_prompt(ambiguous)
+    else:
+        win = _window(app_arg)
+
     if action == "keys":
+        if app_arg and win is None:
+            return f"I can't see a window for {app_arg}, so I didn't press {args['keys']}."
         if win is not None and not focus(win):
-            return f"macOS wouldn't let me focus {win.Name}."
+            return f"Couldn't confirm focus on {win.Name}, so I didn't press {args['keys']}."
         press(args["keys"])
         return f"Pressed {args['keys']}" + (f" in {win.Name}." if win is not None else ".")
 
@@ -510,7 +591,8 @@ def execute(action: str, args: dict[str, Any]) -> str:
             return f"“{args['name']}” is no longer there."
         before = [] if GLIDE else [e.name for e in _snapshot(win)]
         dialogs = _dialogs(win)
-        focus(win)
+        if not focus(win):
+            return f"Couldn't confirm focus on {win.Name}, so I didn't click."
         _backend.click_element(
             win,
             ctrl,

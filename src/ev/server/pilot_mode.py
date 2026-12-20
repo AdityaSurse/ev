@@ -48,6 +48,7 @@ Each turn you get the user's request, the active window and its controls
 
 Answer ONLY with commands, one per line, nothing else:
 open "App name or website"      launch a Mac app (e.g. Calculator, Safari, Notes), or open a site
+window N                        switch to and focus window #N from the open window list
 click "Name"                    click the control with that name (add: double / right)
 point "what it looks like"      click by sight: an icon or picture with no name
 type "text"                     type into the focused field
@@ -60,6 +61,13 @@ done "summary"                  the request is finished: one short sentence
 Rules: type numbers and text rather than clicking keys one by one. Use macOS shortcuts
 (cmd, not ctrl; Spotlight is cmd+space). If the user names a browser (e.g. Chrome or
 Safari), always use that exact browser and never treat a tab in another browser as done.
+When multiple windows are open, check the window list first and use `window N` to focus
+the right one before acting. If it's ambiguous which window the user means, list the
+titles and ask with `done`.
+VS Code / Electron apps: if fewer than 10 controls appear, use keyboard shortcuts:
+cmd+n for a new file, type the code, cmd+s to save, then type the filename and press enter.
+Anki (Qt): "Create Deck" is a button at the bottom of the main window. If the control list
+is empty, use `point "Create Deck button at the bottom"`.
 Only act on what is in the list or clearly on screen. Write every step you can
 do on this screen at once. After one that opens a new window or page, stop: you then
 get the new screen.
@@ -76,13 +84,13 @@ Never close, delete or change anything the request didn't ask for.
 Never type passwords, PINs or card numbers. If you can't do it, say why, then done."""
 
 _CMD = re.compile(
-    r"^(?P<cmd>open|click|point|type|press|scroll|wait|say|done)\b\s*(?P<rest>.*)$",
+    r"^(?P<cmd>open|window|click|point|type|press|scroll|wait|say|done)\b\s*(?P<rest>.*)$",
     re.I,
 )
 _QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"')
 _NUM = re.compile(r"#(\d+)")
 _SITE = re.compile(r"^(https?://|www\.)|^[\w-]+(\.[\w-]+)+(/\S*)?$")
-_CHANGES = {"open"}  # a new window: its controls must be read before going on
+_CHANGES = {"open", "window"}  # a new window: its controls must be read before going on
 _WINDOW = re.compile(r'"window":\s*"((?:[^"\\]|\\.)*)"')
 
 
@@ -105,6 +113,15 @@ def parse(line: str) -> tuple[str, dict[str, Any]] | None:
             "double": "double" in rest.lower(),
             "right": "right" in rest.lower(),
         }
+    if cmd == "window":
+        if n is not None:
+            return cmd, {"id": n}
+        m_num = re.fullmatch(r"\d+", rest)
+        if m_num:
+            return cmd, {"id": int(m_num.group(0))}
+        if text or rest:
+            return cmd, {"text": text or rest}
+        return None
     if cmd in ("open", "point", "say", "done"):
         return (cmd, {"text": text or rest}) if (text or rest) else None
     if cmd == "type":
@@ -220,11 +237,24 @@ def _status(text: str) -> None:
     STATE.update(status=text[:60], at=time.time())
 
 
+def _windows_list(conv: str, run_tool) -> str:  # noqa: ANN001
+    """Return the numbered front-to-back window list for the model."""
+    try:
+        got = run_tool(conv, "desktop_windows", {}, "")
+    except Exception:
+        return ""
+    if not got or got == "ok":
+        return ""
+    return str(got)
+
+
 def _screen(conv: str, run_tool, opened: str = "") -> str:  # noqa: ANN001
     """A window and its numbered controls, as the model sees them: the app just
     opened (it may take a moment to appear), else the one in front."""
     for _ in range(20 if opened else 0):
         got = run_tool(conv, "desktop_elements", {"app": opened}, "")
+        if str(got).startswith("Multiple matching windows are open:"):
+            return str(got)
         if _WINDOW.search(got):
             return _plain(got)
         time.sleep(0.15)
@@ -324,6 +354,9 @@ def _do(  # noqa: ANN001
                 tool_args["browser"] = browser
             return run_tool(conv, "open_website", tool_args, said)
         return run_tool(conv, "open_app", {"name": raw_text}, said)
+    if cmd == "window":
+        sel = a["id"] if a.get("id") is not None else a.get("text", "")
+        return run_tool(conv, "desktop_windows", {"select": sel}, said)
     if cmd == "click":
         args = {k: v for k, v in a.items() if v not in (None, "", False)}
         return run_tool(conv, "desktop_click", {**args, "app": app}, said)
@@ -426,6 +459,8 @@ def _cursor(**kw: Any) -> None:
 
 
 def _label(cmd: str, a: dict[str, Any]) -> str:
+    if cmd == "window":
+        return f"#{a['id']}" if a.get("id") is not None else a.get("text", "")
     if cmd == "click":
         return a["name"] or f"#{a['id']}"
     if cmd in ("press", "scroll"):
@@ -537,17 +572,22 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
         for _ in range(ROUNDS):
             _status("looking")
             _cursor(state="thinking", verb="", label="looking", typed="")
+            windows_info = _windows_list(conv, run_tool)
             screen, opened = _screen(conv, run_tool, opened), ""
+            if screen.startswith("Multiple matching windows are open:"):
+                yield finish(screen, "stopped")
+                return
             # Act in the window just read, even if another one jumps in front meanwhile.
             m = _WINDOW.search(screen)
             app = json.loads(f'"{m[1]}"') if m else ""
+            win_section = f"Open windows (front to back):\n{windows_info}\n\n" if windows_info else ""
             msgs = [
                 {"role": "system", "content": PROMPT},
                 {
                     "role": "user",
                     "content": f"Request: {said}\n\nDone so far:\n"
                     + ("\n".join(done_lines[-12:]) or "(nothing yet)")
-                    + f"\n\nScreen now:\n{screen}",
+                    + f"\n\n{win_section}Screen now:\n{screen}",
                 },
             ]
             acted = False
@@ -612,6 +652,12 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                     )
                     return
                 if cmd in _CHANGES:
+                    if cmd == "window":
+                        if result.startswith("Multiple matching windows are open:"):
+                            yield finish(result, "stopped")
+                            return
+                        opened = f"#{a['id']}" if a.get("id") is not None else a.get("text", "")
+                        break
                     cmd_browser = detect_browser(a["text"])
                     if cmd_browser and not target_browser:
                         target_browser = cmd_browser

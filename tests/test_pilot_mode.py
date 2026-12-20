@@ -58,7 +58,7 @@ def test_runs_each_line_and_looks_again_after_open(monkeypatch):
         ],
     )
     said = list(p.run("t", "add 12 and 30 on the calculator", run_tool))
-    acts = [c for c in calls if c[0] != "desktop_elements"]
+    acts = [c for c in calls if c[0] not in ("desktop_elements", "desktop_windows")]
     assert acts == [
         ("open_app", {"name": "Calculator"}),
         ("desktop_type", {"text": "12+30", "app": "Calculator"}),
@@ -166,7 +166,8 @@ def test_a_leading_open_runs_without_the_model(monkeypatch):
     calls, run_tool = _setup(monkeypatch, ['type "12+30="\n', 'done "42."'])
     said = list(p.run("t", "Open Calculator and add 12 and 30", run_tool))
     assert calls[0] == ("open_app", {"name": "Calculator"})  # before any model call
-    assert calls[1] == ("desktop_elements", {"app": "Calculator"})
+    assert calls[1] == ("desktop_windows", {})
+    assert calls[2] == ("desktop_elements", {"app": "Calculator"})
     assert said == ["42."]
 
     calls, run_tool = _setup(monkeypatch, [])  # just "open X": no model at all
