@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import queue
 import re
+import sys
 import threading
 from pathlib import Path
 from typing import Any, Callable
@@ -28,7 +29,10 @@ PROFILE_DIR = get_config_dir() / "ev-edge-profile"
 
 
 def _browser_binary() -> dict[str, str]:
-    """Edge if installed, else Brave (same engine). EV keeps its own profile."""
+    """On macOS use Playwright's bundled Chromium (PLAYWRIGHT_BROWSERS_PATH).
+    On Windows prefer Edge if installed, else Brave."""
+    if sys.platform == "darwin":
+        return {}
     roots = [
         root
         for key in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")
@@ -51,7 +55,7 @@ TOOLS = [
             "description": (
                 "Open a URL in EV's OWN separate browser window (not signed in to the user's accounts). Only when "
                 "the user says 'your browser'/'EV browser', or for DevTools (F12). For the user's own browser "
-                "(Edge, 'my browser', a page already open) use open_website, desktop_elements and desktop_click."
+                "(Safari/Chrome on Mac, Edge on Windows, 'my browser', a page already open) use open_website, desktop_elements and desktop_click."
             ),
             "parameters": {
                 "type": "object",
@@ -230,6 +234,8 @@ def _w() -> _Worker:
 
 def _ev_edge_hwnd() -> int | None:
     """Top-level window of the EV Edge (the msedge process using PROFILE_DIR)."""
+    if sys.platform != "win32":
+        return None
     import ctypes
     import ctypes.wintypes as w
 

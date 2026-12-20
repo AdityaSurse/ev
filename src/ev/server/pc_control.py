@@ -14,7 +14,9 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import subprocess
 import sys
+import tempfile
 import time
 import webbrowser
 from pathlib import Path
@@ -64,7 +66,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "open_app",
-            "description": "Open/launch an app on the user's PC by name (e.g. Chrome, Edge, Notepad, VS Code, Spotify, Calculator, File Explorer, Settings).",
+            "description": "Open/launch an app on the user's computer by name (e.g. Safari, Chrome, Notes, VS Code, Spotify, Calculator, Finder, System Settings).",
             "parameters": {
                 "type": "object",
                 "properties": {"name": {"type": "string"}},
@@ -77,15 +79,81 @@ TOOLS = [
         "function": {
             "name": "open_website",
             "description": (
-                "Open a website in the USER'S OWN everyday browser (Edge/Chrome, where they are signed in), or search "
+                "Open a website in the USER'S OWN everyday browser (Safari/Chrome on Mac, Edge/Chrome on Windows, where they are signed in), or search "
                 "Google when given plain words. To read or click on that page afterwards, use desktop_elements and "
-                "desktop_click with app 'Edge' (or 'Chrome'). Never call this again for a site already open."
+                "desktop_click with app 'Safari' or 'Chrome'. Never call this again for a site already open."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {"url_or_search": {"type": "string"}},
                 "required": ["url_or_search"],
             },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "volume",
+            "description": "Get, set (0-100), raise, lower, mute or unmute system output volume.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": ["get", "set", "up", "down", "mute", "unmute"],
+                    },
+                    "level": {"type": "integer"},
+                },
+                "required": ["action"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "media",
+            "description": "Control media playback (play/pause, next track, previous track) for Music, Spotify, and browser video/audio.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": ["play_pause", "next", "previous"],
+                    }
+                },
+                "required": ["action"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "brightness",
+            "description": "Raise, lower, or set screen brightness (0.0-1.0).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "enum": ["up", "down", "set"]},
+                    "level": {"type": "number"},
+                },
+                "required": ["action"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "lock_screen",
+            "description": "Lock / turn off the display immediately.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "sleep_computer",
+            "description": "Put the computer to sleep (asks the user to confirm first).",
+            "parameters": {"type": "object", "properties": {}},
         },
     },
     {
@@ -263,7 +331,141 @@ def _dir_size(path: Path, older_than: float) -> tuple[int, int]:
     return size, count
 
 
+# -- macOS instant controls (no AI call) ---------------------------------------
+
+_NX_MEDIA = {
+    "play_pause": 16,  # NX_KEYTYPE_PLAY
+    "next": 17,        # NX_KEYTYPE_NEXT
+    "previous": 18,    # NX_KEYTYPE_PREVIOUS
+}
+
+
+def volume_get() -> int | None:
+    if _MAC:
+        r = subprocess.run(
+            ["osascript", "-e", "output volume of (get volume settings)"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if r.returncode == 0 and r.stdout.strip().isdigit():
+            return int(r.stdout.strip())
+        return None
+    return None
+
+
+def volume_set(level: int) -> str:
+    lvl = max(0, min(100, int(level)))
+    if _MAC:
+        r = subprocess.run(
+            ["osascript", "-e", f"set volume output volume {lvl}"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return f"Volume set to {lvl}%." if r.returncode == 0 else f"Failed to set volume: {r.stderr.strip()}"
+    return "Volume control is currently implemented for macOS."
+
+
+def volume_mute(muted: bool = True) -> str:
+    if _MAC:
+        val = "true" if muted else "false"
+        r = subprocess.run(
+            ["osascript", "-e", f"set volume output muted {val}"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return ("Muted." if muted else "Unmuted.") if r.returncode == 0 else f"Failed: {r.stderr.strip()}"
+    return "Volume mute is currently implemented for macOS."
+
+
+def volume_step(delta: int) -> str:
+    cur = volume_get()
+    if cur is None:
+        return "Couldn't read current volume."
+    return volume_set(cur + delta)
+
+
+def media_key(action: str) -> str:
+    """Post NX_KEYTYPE_PLAY/NEXT/PREVIOUS system-defined media key event via Quartz."""
+    key_type = _NX_MEDIA.get(action)
+    if key_type is None:
+        return f"Unknown media action: {action}"
+    if _MAC:
+        import Cocoa
+        import Quartz
+
+        def _post(down: bool) -> None:
+            flags = 0x0A00 if down else 0x0B00
+            data1 = (key_type << 16) | (flags << 0)
+            ev = Cocoa.NSEvent.otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2_(
+                Cocoa.NSEventTypeSystemDefined,
+                (0, 0),
+                flags,
+                0,
+                0,
+                None,
+                8,
+                data1,
+                -1,
+            )
+            if ev is not None:
+                Quartz.CGEventPost(Quartz.kCGHIDEventTap, ev.CGEvent())
+
+        _post(True)
+        time.sleep(0.02)
+        _post(False)
+        return f"Sent media {action.replace('_', '/')}."
+    return "Media key posting via Quartz is macOS-only."
+
+
+def brightness_control(action: str, level: float | None = None) -> str:
+    """Adjust screen brightness via `brightness` CLI, else CGEvent keys 144/145."""
+    if not _MAC:
+        return "Brightness control is currently implemented for macOS."
+    cli = shutil.which("brightness")
+    if cli:
+        if action == "set" and level is not None:
+            val = max(0.0, min(1.0, float(level)))
+            r = subprocess.run([cli, f"{val:.2f}"], capture_output=True, text=True, timeout=5)
+            if r.returncode == 0:
+                return f"Brightness set to {round(val * 100)}%."
+        elif action in ("up", "down"):
+            cur_r = subprocess.run([cli, "-l"], capture_output=True, text=True, timeout=5)
+            m = re.search(r"brightness\s+([0-9.]+)", cur_r.stdout or "")
+            if m:
+                cur = float(m.group(1))
+                nxt = max(0.0, min(1.0, cur + (0.1 if action == "up" else -0.1)))
+                r = subprocess.run([cli, f"{nxt:.2f}"], capture_output=True, text=True, timeout=5)
+                if r.returncode == 0:
+                    return f"Brightness set to {round(nxt * 100)}%."
+    if action in ("up", "down"):
+        try:
+            import Quartz
+
+            code = 144 if action == "up" else 145
+            down_ev = Quartz.CGEventCreateKeyboardEvent(None, code, True)
+            up_ev = Quartz.CGEventCreateKeyboardEvent(None, code, False)
+            Quartz.CGEventPost(Quartz.kCGHIDEventTap, down_ev)
+            time.sleep(0.02)
+            Quartz.CGEventPost(Quartz.kCGHIDEventTap, up_ev)
+            return f"Pressed brightness {action} key (requires Accessibility if ignored)."
+        except Exception as exc:
+            return f"Couldn't adjust brightness ({exc}). Install `brightness` CLI (brew install brightness) or grant Accessibility permission."
+    return "Couldn't adjust brightness: `brightness` CLI is not installed on PATH. Install it with `brew install brightness`."
+
+
+def lock_screen() -> str:
+    if _MAC:
+        r = subprocess.run(["pmset", "displaysleepnow"], capture_output=True, text=True, timeout=5)
+        return "Screen locked (display sleeping)." if r.returncode == 0 else f"Failed to lock screen: {r.stderr.strip()}"
+    return "Lock screen is currently implemented for macOS."
+
+
 def _temp_dirs() -> list[Path]:
+    if _MAC:
+        return [Path(tempfile.gettempdir())]
     dirs = [Path(os.environ.get("TEMP", "")), Path(r"C:\Windows\Temp")]
     return [d for d in dict.fromkeys(dirs) if str(d) and d.exists()]
 
@@ -276,6 +478,16 @@ _APPROVED = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved
 
 
 def _startup_entries() -> list[dict[str, Any]]:
+    if _MAC:
+        from ev import ev_desktop
+
+        return [
+            {
+                "name": "EV",
+                "enabled": ev_desktop.autostart_on(),
+                "scope": "LaunchAgent",
+            }
+        ]
     import winreg
 
     out = []
@@ -365,9 +577,10 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
         if time.monotonic() - _OPENED.get(base, -1e9) < 180 or _showing(
             base
         ):  # no duplicate tabs
+            bname = "Safari' or 'Chrome" if _MAC else "Edge"
             return (
                 f"{host} is already open in the user's browser. Use desktop_elements and "
-                "desktop_click with app 'Edge' to read or click on it."
+                f"desktop_click with app '{bname}' to read or click on it."
             )
         if base.split(".")[0] in said.lower() or base in said.lower():
             webbrowser.open(url)
@@ -380,8 +593,43 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
             "args": {"url": url},
         }
 
+    if name == "volume":
+        act = str(args.get("action", "get")).lower()
+        if act == "get":
+            cur = volume_get()
+            return f"Volume is {cur}%." if cur is not None else "Couldn't read volume."
+        if act == "set":
+            return volume_set(int(args.get("level", 50)))
+        if act == "up":
+            return volume_step(10)
+        if act == "down":
+            return volume_step(-10)
+        if act == "mute":
+            return volume_mute(True)
+        if act == "unmute":
+            return volume_mute(False)
+        return f"Unknown volume action: {act}"
+
+    if name == "media":
+        return media_key(str(args.get("action", "play_pause")).lower())
+
+    if name == "brightness":
+        return brightness_control(
+            str(args.get("action", "up")).lower(), args.get("level")
+        )
+
+    if name == "lock_screen":
+        return lock_screen()
+
+    if name == "sleep_computer":
+        return {
+            "confirm": "I'm about to put your Mac to sleep. Say yes to confirm, or cancel.",
+            "action": "sleep_mac",
+            "args": {},
+        }
+
     if name == "system_status":
-        disk = shutil.disk_usage("C:\\")
+        disk = shutil.disk_usage("/" if _MAC else "C:\\")
         mem = psutil.virtual_memory()
         # ponytail: rank by memory only; timing CPU per process took ~10 s on
         # this laptop. Overall CPU % is still reported.
@@ -491,7 +739,18 @@ def execute(action: str, args: dict[str, Any]) -> str:
                         pass  # in use or protected: skip
         return f"Done. Deleted {deleted} temp files and freed about {freed / 2**20:.0f} MB. Files in use were skipped."
 
+    if action == "sleep_mac":
+        if _MAC:
+            r = subprocess.run(["pmset", "sleepnow"], capture_output=True, text=True, timeout=5)
+            return "Putting your Mac to sleep." if r.returncode == 0 else f"Sleep failed: {r.stderr.strip()}"
+        return "Sleep is currently implemented for macOS."
+
     if action == "set_startup":
+        if _MAC:
+            from ev import ev_desktop
+
+            ev_desktop.set_autostart(bool(args["enabled"]))
+            return f"EV will {'now' if args['enabled'] else 'no longer'} start at login."
         import winreg
 
         flag = (b"\x02" if args["enabled"] else b"\x03") + b"\x00" * 11

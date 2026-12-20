@@ -85,7 +85,8 @@ _STOP = re.compile(
 )
 _STT_HINTS = "Hey EV, Telegram, Gmail, calendar, reminder, weather, Calculator, YouTube, Chrome."
 _VIRTUAL = re.compile(
-    r"virtual|oculus|vad|stereo mix|sound mapper|hands-free|cable|voicemeeter", re.I
+    r"virtual|oculus|vad|stereo mix|sound mapper|hands-free|cable|voicemeeter|aggregate|multi-output|blackhole",
+    re.I,
 )
 
 
@@ -305,9 +306,71 @@ def stop_services() -> None:
             pass
 
 
+LAUNCH_AGENT_LABEL = "com.adityasurse.ev"
+LAUNCH_AGENT_PLIST = (
+    Path.home() / "Library" / "LaunchAgents" / f"{LAUNCH_AGENT_LABEL}.plist"
+)
+LAUNCH_WRAPPER = Path.home() / ".local" / "share" / "ev" / "launch_ev.sh"
+
+
+def _write_launch_wrapper() -> Path:
+    """Wrapper stored on the internal disk so launchd can wait up to 60s for the external drive."""
+    logs_dir = HOME_DIR / "logs"
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    LAUNCH_WRAPPER.parent.mkdir(parents=True, exist_ok=True)
+    script = f"""#!/bin/zsh
+# Wait up to 60 s for the external disk containing EV to mount; exit quietly if absent.
+REPO="{ROOT}"
+PY="{_venv_python()}"
+for _i in $(seq 1 60); do
+  if [ -d "$REPO" ] && [ -x "$PY" ]; then
+    break
+  fi
+  sleep 1
+done
+if [ ! -d "$REPO" ] || [ ! -x "$PY" ]; then
+  exit 0
+fi
+[ -f "$HOME/.zshrc" ] && source "$HOME/.zshrc" >/dev/null 2>&1 || true
+cd "$REPO" || exit 0
+exec "$PY" -m ev.ev_desktop
+"""
+    LAUNCH_WRAPPER.write_text(script, encoding="utf-8")
+    LAUNCH_WRAPPER.chmod(0o755)
+    return LAUNCH_WRAPPER
+
+
 def set_autostart(on: bool) -> None:
-    if sys.platform != "win32":
-        log.info("macOS LaunchAgent autostart arrives in Phase 6 (requested=%s)", on)
+    if sys.platform == "darwin":
+        import plistlib
+
+        if on:
+            wrapper = _write_launch_wrapper()
+            logs_dir = HOME_DIR / "logs"
+            logs_dir.mkdir(parents=True, exist_ok=True)
+            LAUNCH_AGENT_PLIST.parent.mkdir(parents=True, exist_ok=True)
+            data = {
+                "Label": LAUNCH_AGENT_LABEL,
+                "ProgramArguments": ["/bin/zsh", str(wrapper)],
+                "RunAtLoad": True,
+                "KeepAlive": False,
+                "StandardOutPath": str(logs_dir / "ev-launchd.out.log"),
+                "StandardErrorPath": str(logs_dir / "ev-launchd.err.log"),
+            }
+            LAUNCH_AGENT_PLIST.write_bytes(plistlib.dumps(data))
+            subprocess.run(
+                ["launchctl", "load", "-w", str(LAUNCH_AGENT_PLIST)],
+                capture_output=True,
+                check=False,
+            )
+        else:
+            if LAUNCH_AGENT_PLIST.exists():
+                subprocess.run(
+                    ["launchctl", "unload", "-w", str(LAUNCH_AGENT_PLIST)],
+                    capture_output=True,
+                    check=False,
+                )
+                LAUNCH_AGENT_PLIST.unlink(missing_ok=True)
         return
     import winreg
 
@@ -325,8 +388,8 @@ def set_autostart(on: bool) -> None:
 
 
 def autostart_on() -> bool:
-    if sys.platform != "win32":
-        return False
+    if sys.platform == "darwin":
+        return LAUNCH_AGENT_PLIST.exists()
     import winreg
 
     try:
@@ -388,6 +451,7 @@ class Mouth:
         self.last_spoke = 0.0
         self.said: collections.deque = collections.deque(maxlen=8)  # (time, sentence)
         self._sapi = None
+        self._say_proc: subprocess.Popen | None = None
         from ev import ev_voice
 
         ev_voice.warm()  # so the first reply isn't held up by scipy's import
@@ -403,6 +467,12 @@ class Mouth:
 
         self.gen += 1
         sd.stop()
+        if self._say_proc is not None:
+            try:
+                self._say_proc.terminate()
+            except Exception:
+                pass
+            self._say_proc = None
         if self._sapi is not None:
             try:
                 self._sapi.Speak("", 3)  # SVSFlagsAsync | SVSFPurgeBeforeSpeak
@@ -423,6 +493,21 @@ class Mouth:
         return ev_voice.synth(text, self.s.get("voice") or None)
 
     def _local(self, text: str, gen: int) -> None:
+        if sys.platform == "darwin":
+            voice = ev_env("LOCAL_VOICE", "Daniel").strip() or "Daniel"
+            proc = subprocess.Popen(["say", "-v", voice, text])
+            self._say_proc = proc
+            try:
+                while proc.poll() is None:
+                    if gen != self.gen:
+                        proc.terminate()
+                        proc.wait(timeout=2)
+                        break
+                    time.sleep(0.05)
+            finally:
+                if self._say_proc is proc:
+                    self._say_proc = None
+            return
         import comtypes.client
 
         if self._sapi is None:
@@ -448,10 +533,12 @@ class Mouth:
             self.ready.put((gen, text, audio))
 
     def _loop(self) -> None:
-        import comtypes
         import sounddevice as sd
 
-        comtypes.CoInitialize()
+        if sys.platform == "win32":
+            import comtypes
+
+            comtypes.CoInitialize()
         while True:
             gen, text, audio = self.ready.get()
             if gen != self.gen:
@@ -545,40 +632,40 @@ class Brain:
 # -- ears ------------------------------------------------------------------------------------
 
 
+def _input_devices() -> list[tuple[int, str]]:
+    """Input devices for the platform host API (Core Audio on macOS, MME on Windows)."""
+    import sounddevice as sd
+
+    apis = sd.query_hostapis()
+    if sys.platform == "darwin":
+        target = next((i for i, h in enumerate(apis) if "core audio" in h["name"].lower()), None)
+    else:
+        target = next((i for i, h in enumerate(apis) if h["name"] == "MME"), None)
+    return [
+        (i, d["name"])
+        for i, d in enumerate(sd.query_devices())
+        if d["max_input_channels"] > 0 and (target is None or d["hostapi"] == target)
+    ]
+
+
 def pick_mic(wanted: str) -> int | None:
     import sounddevice as sd
 
-    mme = next(i for i, h in enumerate(sd.query_hostapis()) if h["name"] == "MME")
-    mics = [
-        (i, d["name"])
-        for i, d in enumerate(sd.query_devices())
-        if d["max_input_channels"] > 0 and d["hostapi"] == mme
-    ]
+    mics = _input_devices()
     if wanted:
         hit = next((i for i, n in mics if wanted.lower() in n.lower()), None)
         if hit is not None:
             return hit
     default = sd.default.device[0]
-    if (
-        default is not None
-        and default >= 0
-        and not _VIRTUAL.search(sd.query_devices(default)["name"])
-    ):
-        return default
+    if default is not None and default >= 0:
+        info = sd.query_devices(default)
+        if info["max_input_channels"] > 0 and not _VIRTUAL.search(info["name"]):
+            return default
     return next((i for i, n in mics if not _VIRTUAL.search(n)), None)
 
 
 def list_mics() -> list[str]:
-    import sounddevice as sd
-
-    mme = next(i for i, h in enumerate(sd.query_hostapis()) if h["name"] == "MME")
-    return [
-        d["name"]
-        for d in sd.query_devices()
-        if d["max_input_channels"] > 0
-        and d["hostapi"] == mme
-        and not _VIRTUAL.search(d["name"])
-    ]
+    return [n for _, n in _input_devices() if not _VIRTUAL.search(n)]
 
 
 # "Learn my voice" opens the voice setup in the window (recording there, never by ear:

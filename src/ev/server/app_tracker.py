@@ -1,9 +1,10 @@
-"""Windows app-usage tracker for EV ("what apps did I use today?").
+"""App-usage tracker for EV ("what apps did I use today?").
 
 Every 5 s, records which app is in the foreground, unless the user has been
 idle for 2+ minutes. Only app names are stored (never window titles: they can
 hold email subjects or document names that would then reach the cloud model).
 Data stays in ~/.openjarvis/app_usage.db as seconds per app per day.
+Supports macOS (NSWorkspace + Quartz) and Windows (user32).
 """
 
 from __future__ import annotations
@@ -87,6 +88,30 @@ def _db() -> sqlite3.Connection:
 
 def _foreground_app() -> str | None:
     """Friendly name of the foreground app, or None if idle/locked/unknown."""
+    if sys.platform == "darwin":
+        try:
+            import Cocoa
+            import Quartz
+
+            idle_s = float(
+                Quartz.CGEventSourceSecondsSinceLastEventType(
+                    Quartz.kCGEventSourceStateCombinedSessionState,
+                    Quartz.kCGAnyInputEventType,
+                )
+            )
+            if idle_s > IDLE_LIMIT_S:
+                return None
+            front = Cocoa.NSWorkspace.sharedWorkspace().frontmostApplication()
+            if front is None:
+                return None
+            name = str(front.localizedName() or "").strip()
+            if not name or name.lower() in _IGNORE:
+                return None
+            return _NAMES.get(name.lower(), name)
+        except Exception:
+            logger.debug("macOS foreground app lookup failed", exc_info=True)
+            return None
+
     import ctypes
     import ctypes.wintypes as w
 
@@ -135,10 +160,10 @@ def _loop() -> None:
 
 
 def start() -> None:
-    """Start the background sampler once (Windows only)."""
+    """Start the background sampler once (macOS and Windows)."""
     global _started
     with _lock:
-        if _started or sys.platform != "win32":
+        if _started or sys.platform not in ("darwin", "win32"):
             return
         _started = True
     threading.Thread(target=_loop, name="ev-app-tracker", daemon=True).start()

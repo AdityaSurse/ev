@@ -1,6 +1,9 @@
-.PHONY: setup build test lint format
+.PHONY: setup build test lint format start
 
 # Mirrors .github/workflows/ci.yml so `make test` matches CI locally.
+
+start:
+	bash "Start EV.command"
 
 setup:
 	uv sync --extra dev --extra framework-comparison --extra server
