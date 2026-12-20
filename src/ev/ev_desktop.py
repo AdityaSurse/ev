@@ -25,6 +25,7 @@ import logging
 import os
 import queue
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -182,22 +183,44 @@ def _uses_local_omniroute() -> bool:
     return url.hostname in ("127.0.0.1", "localhost", "::1") and url.port == 20128
 
 
+def _popen_kwargs() -> dict:
+    return {"creationflags": NOWIN} if sys.platform == "win32" else {}
+
+
+def _venv_python() -> Path:
+    if sys.platform == "win32":
+        return ROOT / ".venv" / "Scripts" / "python.exe"
+    return ROOT / ".venv" / "bin" / "python"
+
+
+def _venv_ev() -> Path:
+    if sys.platform == "win32":
+        return ROOT / ".venv" / "Scripts" / "ev.exe"
+    return ROOT / ".venv" / "bin" / "ev"
+
+
 def ensure_services() -> None:
     """Start OmniRoute and the EV server (hidden) unless already running."""
     global API, HUD, HUD_PORT
     out = open(HOME_DIR / "desktop-services.log", "ab")  # noqa: SIM115 -- lives as long as the children
     if _uses_local_omniroute() and not _port_open(20128):
-        omni = Path(os.environ.get("APPDATA", "")) / "npm" / "omniroute.cmd"
-        log.info("Starting OmniRoute")
-        _CHILDREN.append(
-            subprocess.Popen(
-                [str(omni), "--no-open"],  # nosemgrep
-                cwd=Path.home(),
-                stdout=out,
-                stderr=out,
-                creationflags=NOWIN,
+        if sys.platform == "win32":
+            omni = Path(os.environ.get("APPDATA", "")) / "npm" / "omniroute.cmd"
+            omni_cmd = [str(omni), "--no-open"] if omni.exists() else None
+        else:
+            found = shutil.which("omniroute")
+            omni_cmd = [found, "--no-open"] if found else None
+        if omni_cmd:
+            log.info("Starting OmniRoute")
+            _CHILDREN.append(
+                subprocess.Popen(
+                    omni_cmd,  # nosemgrep
+                    cwd=Path.home(),
+                    stdout=out,
+                    stderr=out,
+                    **_popen_kwargs(),
+                )
             )
-        )
     port = _api_port()
     API = f"http://127.0.0.1:{port}"
     HUD_PORT = _pick_port(5173, _is_hud, "EV_HUD_PORT")
@@ -208,27 +231,27 @@ def ensure_services() -> None:
             port,
             HUD_PORT,
         )
-    # The server runs straight from EV's own Python: `ev gui` would start it
-    # through `uv`, which isn't installed everywhere ("uv is required"), so the HUD
-    # alone goes through `ev gui --no-server`.
     if not _port_open(port):
         log.info("Starting EV server")
         _CHILDREN.append(
             subprocess.Popen(
-                [str(ROOT / ".venv" / "Scripts" / "python.exe"), "-m", "ev.cli"]
-                + ["serve", "--port", str(port)],
+                [str(_venv_python()), "-m", "ev.cli", "serve", "--port", str(port)],
                 cwd=ROOT,
                 stdout=out,
                 stderr=out,
-                creationflags=NOWIN,
+                **_popen_kwargs(),
             )
         )
     if not _is_hud(HUD_PORT):
+        ev_bin = _venv_ev()
+        hud_cmd = (
+            [str(ev_bin)] if ev_bin.exists() else [str(_venv_python()), "-m", "ev.cli"]
+        )
         log.info("Starting EV HUD")
         _CHILDREN.append(
             subprocess.Popen(
                 [
-                    str(ROOT / ".venv" / "Scripts" / "ev.exe"),
+                    *hud_cmd,
                     "gui",
                     "--no-browser",
                     "--no-server",
@@ -240,7 +263,7 @@ def ensure_services() -> None:
                 cwd=ROOT,
                 stdout=out,
                 stderr=out,
-                creationflags=NOWIN,
+                **_popen_kwargs(),
             )
         )
     for _ in range(180):
@@ -283,6 +306,9 @@ def stop_services() -> None:
 
 
 def set_autostart(on: bool) -> None:
+    if sys.platform != "win32":
+        log.info("macOS LaunchAgent autostart arrives in Phase 6 (requested=%s)", on)
+        return
     import winreg
 
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
@@ -299,6 +325,8 @@ def set_autostart(on: bool) -> None:
 
 
 def autostart_on() -> bool:
+    if sys.platform != "win32":
+        return False
     import winreg
 
     try:
@@ -771,7 +799,9 @@ EDGE = next(
 
 
 def _hud_window() -> int:
-    """The open HUD app window (Edge, titled just "EV"), or 0."""
+    """The open HUD app window (Edge on Windows, titled just "EV"), or 0."""
+    if sys.platform != "win32":
+        return 0
     from ctypes import wintypes
 
     user32, found = ctypes.windll.user32, []
@@ -832,6 +862,8 @@ _HUD_RECT: list[int] = []  # where the HUD window was before it floated
 def float_hud(on: bool) -> None:
     """Vision mode while EV works on the PC: shrink the HUD window to a small camera
     that stays on top of every app (drag it by its title bar), then put it back."""
+    if sys.platform != "win32":
+        return
     from ctypes import wintypes
 
     user32, hwnd = ctypes.windll.user32, _hud_window()
@@ -1094,17 +1126,17 @@ class Widget:
 
 class EvApp:
     COLORS = {
-        "idle": (255, 40, 30),
-        "follow": (255, 90, 40),
-        "hearing": (255, 70, 50),
-        "thinking": (255, 150, 30),
-        "speaking": (255, 30, 20),
-        "paused": (110, 110, 110),
-        "error": (180, 0, 200),
-        "starting": (110, 110, 110),
+        "idle": (10, 132, 255),      # #0A84FF
+        "follow": (90, 200, 250),    # #5AC8FA
+        "hearing": (90, 200, 250),   # #5AC8FA
+        "thinking": (0, 96, 223),    # #0060DF
+        "speaking": (10, 132, 255),  # #0A84FF
+        "paused": (110, 120, 135),
+        "error": (255, 159, 10),     # #FF9F0A amber
+        "starting": (110, 120, 135),
     }
     TIPS = {
-        "idle": 'EV: say "EV"',
+        "idle": 'EV: say "Hey EV"',
         "follow": "EV: listening for your follow-up",
         "hearing": "EV: hearing you",
         "thinking": "EV: thinking",
@@ -1138,12 +1170,18 @@ class EvApp:
         return img
 
     def set_state(self, state: str) -> None:
-        if state == self.state or self.icon is None:
+        if state == self.state:
             return
         self.state = state
         report_state(state)
-        self.icon.icon = self._image(self.COLORS[state])
-        self.icon.title = self.TIPS[state]
+        if self.icon is not None:
+            if sys.platform == "darwin":
+                from PyObjCTools import AppHelper
+
+                AppHelper.callAfter(self.icon.update_state, state)
+            else:
+                self.icon.icon = self._image(self.COLORS[state])
+                self.icon.title = self.TIPS[state]
 
     def _events(self) -> None:
         """Speak reminders / morning brief and pause while the HUD listens."""
@@ -1169,7 +1207,7 @@ class EvApp:
                         time.time() - ev.get("ts", 0) < 600
                     ):  # don't read out stale reminders
                         self.mouth.say(_persona(ev["text"]))
-                        if self.icon is not None:
+                        if self.icon is not None and sys.platform == "win32":
                             self.icon.notify(ev["text"][:250], "EV")
             except Exception:
                 pass
@@ -1284,6 +1322,12 @@ class EvApp:
         self.mouth.say("EV online.")
 
     def run(self) -> None:
+        if sys.platform == "darwin":
+            desktop = _MacEvDesktop(self)
+            self.icon = desktop
+            threading.Thread(target=self._boot, daemon=True, name="ev-boot").start()
+            desktop.run()
+            return
         import pystray
 
         self.icon = pystray.Icon(
@@ -1295,6 +1339,365 @@ class EvApp:
         threading.Thread(target=self._boot, daemon=True, name="ev-boot").start()
         self.icon.run_detached()  # tray runs in the background; the widget needs the main thread
         Widget(self).run()
+
+
+# -- macOS Cocoa floating orb + NSStatusItem menu bar (ONE main-thread run loop) ----------
+
+
+def _pil_to_nsimage(img, pt_w: float, pt_h: float):  # noqa: ANN001, ANN202
+    import io
+
+    from Cocoa import NSData, NSImage
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    raw = buf.getvalue()
+    data = NSData.dataWithBytes_length_(raw, len(raw))
+    ns_img = NSImage.alloc().initWithData_(data)
+    if ns_img is not None:
+        ns_img.setSize_((pt_w, pt_h))
+    return ns_img
+
+
+class _MacEvDesktop:
+    """macOS UI host: non-activating NSPanel orb + NSStatusItem menu bar + Pilot pill.
+
+    Runs in ONE NSApplication run loop (NSApplicationActivationPolicyAccessory — hidden
+    from the Dock). Background threads hand UI updates to the main thread with
+    PyObjCTools.AppHelper.callAfter.
+    """
+
+    ORB_SIZE = 96
+    LABEL_H = 26
+    ALPHA = Widget.ALPHA
+    ACTIVE = Widget.ACTIVE
+
+    def __init__(self, app: EvApp) -> None:
+        import Cocoa
+        import objc
+        from PIL import Image, ImageDraw
+        from PyObjCTools import AppHelper
+
+        from ev import pilot_pill
+
+        self.app = app
+        self._Cocoa = Cocoa
+        self._AppHelper = AppHelper
+        self.ns_app = Cocoa.NSApplication.sharedApplication()
+        self.ns_app.setActivationPolicy_(Cocoa.NSApplicationActivationPolicyAccessory)
+
+        self.tick = 0
+        self.orb_frames_ns: dict[str, list] = {}
+        self.pill = pilot_pill.MacPilotPill()
+        self.shown = True
+
+        # Pre-load blue orb frames once with Pillow -> Retina NSImage
+        scale = float(Cocoa.NSScreen.mainScreen().backingScaleFactor() or 2.0) if Cocoa.NSScreen.mainScreen() else 2.0
+        px = round(self.ORB_SIZE * scale)
+        self._orb_scale = scale
+
+        def _load_orb_frames() -> None:
+            loaded: dict[str, list] = {}
+            for st in ("idle", "starting", "paused", "hearing", "speaking", "thinking", "follow", "error"):
+                try:
+                    loaded[st] = [
+                        _pil_to_nsimage(f, self.ORB_SIZE, self.ORB_SIZE)
+                        for f in orb_frames(st, px)
+                    ]
+                except Exception:
+                    log.exception("Failed loading orb frames for %s", st)
+            AppHelper.callAfter(self._set_orb_frames, loaded)
+
+        threading.Thread(target=_load_orb_frames, daemon=True, name="ev-orb-load").start()
+
+        # Build shared menu delegate class once per process
+        desktop_self = self
+
+        class _EvMenuDelegate(Cocoa.NSObject):
+            def openEv_(self, _sender) -> None:
+                open_hud()
+
+            def toggleOrb_(self, _sender) -> None:
+                desktop_self.app.toggle_widget()
+                desktop_self._rebuild_menu()
+
+            def toggleListening_(self, _sender) -> None:
+                desktop_self.app.s["listening"] = not desktop_self.app.s["listening"]
+                save_settings(desktop_self.app.s)
+                if not desktop_self.app.s["listening"]:
+                    desktop_self.app.mouth.stop()
+                desktop_self._rebuild_menu()
+
+            def togglePrivateVoice_(self, _sender) -> None:
+                desktop_self.app.s["private_voice"] = not desktop_self.app.s["private_voice"]
+                save_settings(desktop_self.app.s)
+                desktop_self._rebuild_menu()
+
+            def selectMic_(self, sender) -> None:
+                desktop_self.app.s["mic"] = str(sender.representedObject() or "")
+                save_settings(desktop_self.app.s)
+                desktop_self.app.ears.restart.set()
+                desktop_self._rebuild_menu()
+
+            def openVoiceId_(self, _sender) -> None:
+                webbrowser.open(f"{HUD}?settings=voice")
+
+            def togglePilot_(self, _sender) -> None:
+                threading.Thread(
+                    target=desktop_self.app._set_pilot,
+                    args=(not bool(desktop_self.app.pilot),),
+                    daemon=True,
+                ).start()
+
+            def toggleAutostart_(self, _sender) -> None:
+                set_autostart(not autostart_on())
+                desktop_self._rebuild_menu()
+
+            def quitEv_(self, _sender) -> None:
+                desktop_self.app.mouth.stop()
+                stop_services()
+                desktop_self.app.done = True
+                desktop_self.ns_app.terminate_(None)
+
+            def onTick_(self, _timer) -> None:
+                desktop_self._on_tick()
+
+        self._handler = _EvMenuDelegate.alloc().init()
+
+        # Status bar item (menu bar icon)
+        sb = Cocoa.NSStatusBar.systemStatusBar()
+        self.status_item = sb.statusItemWithLength_(Cocoa.NSSquareStatusItemLength)
+        self._status_imgs = {}
+        for st, rgb in EvApp.COLORS.items():
+            im = Image.new("RGBA", (36, 36), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            d.ellipse((3, 3, 33, 33), outline=rgb + (255,), width=4)
+            d.ellipse((12, 12, 24, 24), fill=rgb + (255,))
+            self._status_imgs[st] = _pil_to_nsimage(im, 18, 18)
+        self.update_state("starting")
+
+        # Floating non-activating NSPanel orb
+        panel_w = self.ORB_SIZE
+        panel_h = self.ORB_SIZE + self.LABEL_H
+        scr = Cocoa.NSScreen.mainScreen()
+        sw = float(scr.frame().size.width) if scr else 1440.0
+        sh = float(scr.frame().size.height) if scr else 900.0
+        saved = app.s.get("widget_pos")
+        if saved and len(saved) == 2:
+            ox, oy = float(saved[0]), float(saved[1])
+        else:
+            ox, oy = sw - panel_w - 24, sh - panel_h - 90
+        ox = min(max(0.0, ox), max(0.0, sw - panel_w))
+        oy = min(max(0.0, oy), max(0.0, sh - panel_h))
+        y_cocoa = sh - oy - panel_h
+
+        style = (
+            Cocoa.NSWindowStyleMaskBorderless
+            | Cocoa.NSWindowStyleMaskNonactivatingPanel
+        )
+        self.panel = Cocoa.NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
+            Cocoa.NSMakeRect(ox, y_cocoa, panel_w, panel_h),
+            style,
+            Cocoa.NSBackingStoreBuffered,
+            False,
+        )
+        self.panel.setFloatingPanel_(True)
+        self.panel.setOpaque_(False)
+        self.panel.setBackgroundColor_(Cocoa.NSColor.clearColor())
+        self.panel.setHasShadow_(False)
+        self.panel.setHidesOnDeactivate_(False)
+        self.panel.setLevel_(Cocoa.NSStatusWindowLevel)
+        self.panel.setCollectionBehavior_(
+            Cocoa.NSWindowCollectionBehaviorCanJoinAllSpaces
+            | Cocoa.NSWindowCollectionBehaviorFullScreenAuxiliary
+            | Cocoa.NSWindowCollectionBehaviorStationary
+        )
+
+        # Custom NSView handling click (open HUD), drag (move & save pos), right-click (menu)
+        class _EvOrbView(Cocoa.NSView):
+            def initWithFrame_(self, frame):
+                self = objc.super(_EvOrbView, self).initWithFrame_(frame)
+                if self is None:
+                    return None
+                self._drag_origin = None
+                self._panel_origin = None
+                self._dragged = False
+                self._image = None
+                self._alpha = 0.9
+                return self
+
+            def drawRect_(self, _rect) -> None:
+                if self._image is not None:
+                    self._image.drawInRect_fromRect_operation_fraction_(
+                        Cocoa.NSMakeRect(0, desktop_self.LABEL_H, desktop_self.ORB_SIZE, desktop_self.ORB_SIZE),
+                        Cocoa.NSZeroRect,
+                        Cocoa.NSCompositingOperationSourceOver,
+                        self._alpha,
+                    )
+                # "EV" label under the orb in #0A84FF with subtle dark shadow
+                font = Cocoa.NSFont.boldSystemFontOfSize_(14.0)
+                shadow_attrs = {
+                    Cocoa.NSFontAttributeName: font,
+                    Cocoa.NSForegroundColorAttributeName: Cocoa.NSColor.colorWithRed_green_blue_alpha_(
+                        5 / 255.0, 11 / 255.0, 24 / 255.0, 0.9
+                    ),
+                }
+                fg_attrs = {
+                    Cocoa.NSFontAttributeName: font,
+                    Cocoa.NSForegroundColorAttributeName: Cocoa.NSColor.colorWithRed_green_blue_alpha_(
+                        10 / 255.0, 132 / 255.0, 255 / 255.0, 1.0
+                    ),
+                }
+                ns_str = Cocoa.NSString.stringWithString_("EV")
+                sz = ns_str.sizeWithAttributes_(fg_attrs)
+                tx = (desktop_self.ORB_SIZE - sz.width) / 2.0
+                ty = (desktop_self.LABEL_H - sz.height) / 2.0
+                ns_str.drawAtPoint_withAttributes_((tx + 1, ty - 1), shadow_attrs)
+                ns_str.drawAtPoint_withAttributes_((tx, ty), fg_attrs)
+
+            def mouseDown_(self, event) -> None:
+                self._drag_origin = Cocoa.NSEvent.mouseLocation()
+                self._panel_origin = self.window().frame().origin
+                self._dragged = False
+
+            def mouseDragged_(self, _event) -> None:
+                if self._drag_origin is None or self._panel_origin is None:
+                    return
+                cur = Cocoa.NSEvent.mouseLocation()
+                dx = cur.x - self._drag_origin.x
+                dy = cur.y - self._drag_origin.y
+                if self._dragged or abs(dx) + abs(dy) > 4:
+                    self._dragged = True
+                    self.window().setFrameOrigin_(
+                        (self._panel_origin.x + dx, self._panel_origin.y + dy)
+                    )
+
+            def mouseUp_(self, _event) -> None:
+                if self._dragged:
+                    fr = self.window().frame()
+                    s = self.window().screen() or Cocoa.NSScreen.mainScreen()
+                    sh_ = float(s.frame().size.height) if s else 900.0
+                    desktop_self.app.s["widget_pos"] = [
+                        round(fr.origin.x),
+                        round(sh_ - fr.origin.y - fr.size.height),
+                    ]
+                    save_settings(desktop_self.app.s)
+                else:
+                    open_hud()
+                self._drag_origin = None
+                self._dragged = False
+
+            def rightMouseDown_(self, event) -> None:
+                menu = desktop_self._build_menu()
+                Cocoa.NSMenu.popUpContextMenu_withEvent_forView_(menu, event, self)
+
+            def menuForEvent_(self, event):
+                return desktop_self._build_menu()
+
+        self.orb_view = _EvOrbView.alloc().initWithFrame_(
+            Cocoa.NSMakeRect(0, 0, panel_w, panel_h)
+        )
+        self.panel.setContentView_(self.orb_view)
+        self.panel.orderFrontRegardless()
+        self._rebuild_menu()
+
+        # Single main-thread timer driving orb frames + Pilot pill + Pilot cursor
+        self._timer = Cocoa.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
+            0.07, self._handler, "onTick:", None, True
+        )
+
+    def _set_orb_frames(self, loaded: dict[str, list]) -> None:
+        self.orb_frames_ns = loaded
+
+    def _build_menu(self):  # noqa: ANN202
+        Cocoa = self._Cocoa
+        menu = Cocoa.NSMenu.alloc().init()
+        menu.setAutoenablesItems_(False)
+
+        def add(title: str, action: str, checked: bool | None = None):
+            item = Cocoa.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                title, action, ""
+            )
+            item.setTarget_(self._handler)
+            if checked is not None:
+                item.setState_(Cocoa.NSControlStateValueOn if checked else Cocoa.NSControlStateValueOff)
+            menu.addItem_(item)
+            return item
+
+        add("Open EV", "openEv:")
+        add("Floating orb", "toggleOrb:", bool(self.app.s.get("widget", True)))
+        add('Listening ("Hey EV")', "toggleListening:", bool(self.app.s["listening"]))
+        add("Private voice", "togglePrivateVoice:", bool(self.app.s["private_voice"]))
+
+        # Microphone submenu
+        mic_item = Cocoa.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            "Microphone", None, ""
+        )
+        sub = Cocoa.NSMenu.alloc().init()
+        for nm in list_mics():
+            mi = Cocoa.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                nm, "selectMic:", ""
+            )
+            mi.setTarget_(self._handler)
+            mi.setRepresentedObject_(nm)
+            mi.setState_(
+                Cocoa.NSControlStateValueOn if self.app.s["mic"] == nm else Cocoa.NSControlStateValueOff
+            )
+            sub.addItem_(mi)
+        mic_item.setSubmenu_(sub)
+        menu.addItem_(mic_item)
+
+        add("Voice ID", "openVoiceId:")
+        add("Pilot mode", "togglePilot:", bool(self.app.pilot))
+        add("Start at login", "toggleAutostart:", autostart_on())
+        menu.addItem_(Cocoa.NSMenuItem.separatorItem())
+        add("Quit EV", "quitEv:")
+        return menu
+
+    def _rebuild_menu(self) -> None:
+        self.status_item.setMenu_(self._build_menu())
+
+    def update_state(self, state: str) -> None:
+        btn = self.status_item.button()
+        if btn is not None and state in self._status_imgs:
+            btn.setImage_(self._status_imgs[state])
+            btn.setToolTip_(EvApp.TIPS.get(state, "EV"))
+
+    def _on_tick(self) -> None:
+        if self.app.done:
+            self.ns_app.terminate_(None)
+            return
+
+        # Pilot status pill
+        status, info = self.app.pilot, self.app.pilot_info
+        working = bool(status) and self.pill is not None
+        secs = (
+            time.time() - info["since"]
+            if working and info.get("since") and status not in ("ready", "done", "stopped", "error")
+            else info.get("took", 0.0)
+        )
+        self.pill.update(status, int(info.get("step", 0)), float(secs), self.tick)
+
+        # Floating blue orb
+        state = self.app.state or "starting"
+        visible = bool(self.app.s.get("widget", True))
+        if visible != self.shown:
+            if visible:
+                self.panel.orderFrontRegardless()
+            else:
+                self.panel.orderOut_(None)
+            self.shown = visible
+        if visible:
+            frames = self.orb_frames_ns.get(state) or self.orb_frames_ns.get("idle")
+            if frames:
+                self.tick += 1
+                idx = self.tick if state in self.ACTIVE else self.tick // 2
+                self.orb_view._image = frames[idx % len(frames)]
+                self.orb_view._alpha = self.ALPHA.get(state, 0.9)
+                self.orb_view.setNeedsDisplay_(True)
+
+    def run(self) -> None:
+        self.ns_app.run()
 
 
 def watchdog() -> None:
@@ -1328,20 +1731,32 @@ def main() -> None:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     logging.getLogger("httpx").setLevel(logging.WARNING)  # no line per 4-second poll
-    if "--child" not in sys.argv:
-        watchdog()
-        return
-    # One copy only (a second one would answer every question twice).
-    ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\EvDesktop")
-    if ctypes.windll.kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
-        if "--open" in sys.argv:  # already running: the shortcut just opens the window
-            open_hud()
-            time.sleep(3)
-        return
-    try:  # draw the orb at real pixels (sharp) instead of letting Windows stretch it
-        ctypes.windll.shcore.SetProcessDpiAwareness(2)
-    except Exception:
-        pass
+    if sys.platform == "win32":
+        if "--child" not in sys.argv:
+            watchdog()
+            return
+        # One copy only (a second one would answer every question twice).
+        ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\EvDesktop")
+        if ctypes.windll.kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+            if "--open" in sys.argv:  # already running: the shortcut just opens the window
+                open_hud()
+                time.sleep(3)
+            return
+        try:  # draw the orb at real pixels (sharp) instead of letting Windows stretch it
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        except Exception:
+            pass
+    else:
+        import fcntl
+
+        lock_path = HOME_DIR / "ev_desktop.lock"
+        _lock_fh = open(lock_path, "w")  # noqa: SIM115 -- held for process lifetime
+        try:
+            fcntl.flock(_lock_fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if "--open" in sys.argv:
+                open_hud()
+            return
     load_env()
     open_hud()  # always show the window with the orb, also after a restart
     try:
@@ -1358,9 +1773,10 @@ if __name__ == "__main__":
             == "what's the time?"
         )
         assert (
-            _WAKE_PREFIX.match(" He EV")
-            and _WAKE_PREFIX.match("Altron.")
-            and not _WAKE_PREFIX.match("Ultraviolet light")
+            _WAKE_ANY.search("Hey Evie, open Safari")
+            and _WAKE_ANY.search("hey e v")
+            and not _WAKE_ANY.search("ev")
+            and not _WAKE_ANY.search("turn on the tv")
         )
         assert _HALLUCINATION.match("Thank you.") and not _HALLUCINATION.match(
             "thank you for the help"

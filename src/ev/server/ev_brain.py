@@ -467,8 +467,8 @@ def _env_disabled(name: str) -> bool:
     return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
 
 
-def desktop_control_enabled() -> bool:  # Windows only (UI Automation)
-    return sys.platform == "win32" and not _env_disabled(
+def desktop_control_enabled() -> bool:  # macOS (AXUIElement/Quartz) + Windows (UI Automation)
+    return sys.platform in ("win32", "darwin") and not _env_disabled(
         "EV_DISABLE_DESKTOP_CONTROL"
     )
 
