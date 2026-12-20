@@ -58,8 +58,9 @@ say "short reply"               tell the user something (one sentence)
 done "summary"                  the request is finished: one short sentence
 
 Rules: type numbers and text rather than clicking keys one by one. Use macOS shortcuts
-(cmd, not ctrl; Safari is the default browser; Spotlight is cmd+space). Only act on what is
-in the list or clearly on screen. Write every step you can
+(cmd, not ctrl; Spotlight is cmd+space). If the user names a browser (e.g. Chrome or
+Safari), always use that exact browser and never treat a tab in another browser as done.
+Only act on what is in the list or clearly on screen. Write every step you can
 do on this screen at once. After one that opens a new window or page, stop: you then
 get the new screen.
 Never repeat a step that already worked. done is only accepted once you have seen the
@@ -304,9 +305,25 @@ def _do(  # noqa: ANN001
         time.sleep(a["ms"] / 1000)
         return f"waited {a['ms']} ms"
     if cmd == "open":
-        if _SITE.match(a["text"]):
-            return run_tool(conv, "open_website", {"url_or_search": a["text"]}, said)
-        return run_tool(conv, "open_app", {"name": a["text"]}, said)
+        from ev.server.pc_control import (
+            detect_browser,
+            normalize_browser,
+            strip_browser_clause,
+        )
+
+        raw_text = a["text"]
+        browser = detect_browser(raw_text) or detect_browser(said)
+        target = strip_browser_clause(raw_text)
+        is_site = bool(_SITE.match(target))
+        is_browser_search = bool(
+            browser and not is_site and (a.get("search") or normalize_browser(target) is None)
+        )
+        if is_site or is_browser_search:
+            tool_args: dict[str, Any] = {"url_or_search": target}
+            if browser:
+                tool_args["browser"] = browser
+            return run_tool(conv, "open_website", tool_args, said)
+        return run_tool(conv, "open_app", {"name": raw_text}, said)
     if cmd == "click":
         args = {k: v for k, v in a.items() if v not in (None, "", False)}
         return run_tool(conv, "desktop_click", {**args, "app": app}, said)
@@ -330,13 +347,66 @@ _OPEN_FIRST = re.compile(
     r"(?:\s*(?:,|\band then\b|\band\b)\s+(.+?))?[.!]?$",
     re.I,
 )
+_SEARCH_FIRST = re.compile(
+    r"^(?:please\s+)?search(?:\s+for)?\s+(.+?)"
+    r"(?:\s*(?:,|\band then\b|\band\b)\s+(.+?))?[.!]?$",
+    re.I,
+)
 _NUMS = re.compile(r"\d[\d,.]*\d|\d")
 
 
-def _opened_name(text: str) -> str:
-    """What to read after an open: an app, or a site's browser window ("example")."""
-    if _SITE.match(text):
-        return re.sub(r"^(https?://)?(www\.)?", "", text).split(".")[0]
+def _extract_target_site(text: str) -> str | None:
+    """Extract a site/domain mentioned in *text*, e.g. 'youtube.com'."""
+    for tok in re.findall(
+        r"(?:https?://)?(?:www\.)?[\w-]+(?:\.[\w-]+)+(?:/\S*)?", text
+    ):
+        cleaned = tok.rstrip(".,!?;:)'\"")
+        if _SITE.match(cleaned):
+            host = (
+                re.sub(r"^(https?://)?(www\.)?", "", cleaned, flags=re.I)
+                .split("/")[0]
+                .lower()
+            )
+            tld = host.rsplit(".", 1)[-1]
+            if len(tld) >= 2 and tld.isalpha():
+                return cleaned
+    return None
+
+
+def _browser_site_confirmed(site: str, browser: str | None = None) -> bool:
+    """On macOS, confirm the requested browser (or Safari/Chrome) is frontmost
+    and its active tab URL contains *site* (read via AppleScript)."""
+    if sys.platform != "darwin":
+        return True
+    try:
+        from ev.server.desktop_control_mac import is_site_active
+    except Exception:
+        return True
+    return bool(is_site_active(site, browser=browser))
+
+
+def _wait_browser_site(
+    site: str, browser: str | None = None, tries: int = 12, delay: float = 0.25
+) -> bool:
+    """Poll briefly after opening a site so macOS can bring the browser forward."""
+    for i in range(max(1, tries)):
+        if _browser_site_confirmed(site, browser):
+            return True
+        if i + 1 < tries:
+            time.sleep(delay)
+    return False
+
+
+def _opened_name(text: str, said: str = "") -> str:
+    """What to read after an open: the requested browser, an app, or a site's window."""
+    from ev.server.pc_control import detect_browser, strip_browser_clause
+
+    browser = detect_browser(text) or detect_browser(said)
+    target = strip_browser_clause(text)
+    if browser and (_SITE.match(target) or detect_browser(text)):
+        return browser
+    if _SITE.match(target):
+        return re.sub(r"^(https?://)?(www\.)?", "", target).split(".")[0]
     return text
 
 
@@ -419,13 +489,28 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
         return text
 
     try:
-        if first := _OPEN_FIRST.match(said.strip()):  # no model for the open itself
-            _status(f'open "{first[1]}"')
+        from ev.server.pc_control import detect_browser, strip_browser_clause
+
+        target_browser = detect_browser(said)
+        first = _OPEN_FIRST.match(said.strip())
+        first_is_search = False
+        if not first and target_browser:
+            if sm := _SEARCH_FIRST.match(said.strip()):
+                if strip_browser_clause(sm[1]).strip():
+                    first = sm
+                    first_is_search = True
+        target_site = None if first_is_search else _extract_target_site(said)
+        if first:  # no model for the open/search itself
+            open_text = first[1]
+            _status(f'open "{open_text}"')
             STATE["step"] = 1
-            _cursor(state="flying", verb="open", label=first[1][:40], step=1)
-            result = _do(conv, "open", {"text": first[1]}, said, stop, run_tool, "")
+            _cursor(state="flying", verb="open", label=open_text[:40], step=1)
+            open_args: dict[str, Any] = {"text": open_text}
+            if first_is_search:
+                open_args["search"] = True
+            result = _do(conv, "open", open_args, said, stop, run_tool, "")
             ok = not re.match(r"I couldn't|That isn't|Nothing to", result)
-            done_lines.append(f'open "{first[1]}" -> {result[:160]}')
+            done_lines.append(f'open "{open_text}" -> {result[:160]}')
             if result.startswith("Prepared but NOT done"):
                 yield finish(
                     ev_brain._announce(ev_brain._DRAFTS[conv]),
@@ -433,9 +518,22 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                 )
                 return
             if ok and not first[2]:
-                yield finish(result, "done")
-                return
-            opened = _opened_name(first[1]) if ok else ""
+                if (
+                    sys.platform == "darwin"
+                    and target_site
+                    and not first_is_search
+                    and not _wait_browser_site(target_site, target_browser)
+                ):
+                    opened = target_browser or _opened_name(open_text, said)
+                    who = target_browser or "the browser"
+                    done_lines.append(
+                        f'not done yet: {who} is not frontmost with active tab URL containing "{target_site}"'
+                    )
+                else:
+                    yield finish(result, "done")
+                    return
+            else:
+                opened = _opened_name(open_text, said) if ok else ""
         for _ in range(ROUNDS):
             _status("looking")
             _cursor(state="thinking", verb="", label="looking", typed="")
@@ -453,6 +551,7 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                 },
             ]
             acted = False
+            rejected_done = False
             for line in _lines(_stream(msgs)):
                 step = parse(line)
                 if step is None:
@@ -468,9 +567,25 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                     yield a["text"] + " "
                     continue
                 if cmd == "done":
-                    # claimed right after acting: fine if the screen shows its numbers,
-                    # else look again with the model before believing it
-                    if acted and not _seen(a["text"], _screen(conv, run_tool)):
+                    # Never mark a site task done just because the site name appears
+                    # somewhere on screen: confirm the requested browser is frontmost
+                    # and its active tab URL contains the site via AppleScript.
+                    if target_site and sys.platform == "darwin":
+                        confirmed = (
+                            _wait_browser_site(target_site, target_browser)
+                            if acted
+                            else _browser_site_confirmed(target_site, target_browser)
+                        )
+                        if not confirmed:
+                            who = target_browser or "Safari or Google Chrome"
+                            done_lines.append(
+                                f'done rejected: {who} is not frontmost with active tab URL containing "{target_site}"'
+                            )
+                            rejected_done = True
+                            if target_browser:
+                                opened = target_browser
+                            break
+                    elif acted and not _seen(a["text"], _screen(conv, run_tool)):
                         break
                     yield finish(a["text"], "done")
                     return
@@ -497,12 +612,18 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                     )
                     return
                 if cmd in _CHANGES:
-                    opened = _opened_name(a["text"])
+                    cmd_browser = detect_browser(a["text"])
+                    if cmd_browser and not target_browser:
+                        target_browser = cmd_browser
+                    cmd_site = _extract_target_site(strip_browser_clause(a["text"]))
+                    if cmd_site and not target_site:
+                        target_site = cmd_site
+                    opened = _opened_name(a["text"], said)
                     break  # look at the new screen before going on
             if stop.why:
                 yield finish(stop.why, "stopped")
                 return
-            if not acted:  # the model wrote no command: say so, never a bare "Done."
+            if not acted and not rejected_done:  # the model wrote no command: say so, never a bare "Done."
                 last = done_lines[-1].split(" -> ", 1)[-1] if done_lines else ""
                 failed = re.match(r"I couldn't|I can't|That isn't", last)
                 yield finish(

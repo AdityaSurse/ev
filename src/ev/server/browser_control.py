@@ -21,7 +21,7 @@ import sys
 import threading
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import urlparse
+from urllib.parse import quote_plus, urlparse
 
 from ev.core.paths import get_config_dir
 
@@ -335,6 +335,50 @@ def _locate(page: Any, text: str) -> Any:
 def run(name: str, args: dict[str, Any], said: str) -> Any:
     if name == "browser_open":
         raw = str(args.get("url", "")).strip()[:500]
+        if sys.platform == "darwin" and not re.search(
+            r"\b(?:your|ev(?:'s)?)\s+browser\b", said, re.I
+        ):
+            from ev.server.pc_control import (
+                detect_browser,
+                normalize_browser,
+                strip_browser_clause,
+            )
+
+            browser = (
+                normalize_browser(args.get("browser"))
+                or detect_browser(raw)
+                or detect_browser(said)
+            )
+            if browser:
+                target = strip_browser_clause(raw)
+                if not target:
+                    return "Nothing to open."
+                looks_url = "." in target.split()[0] and " " not in target
+                if not looks_url:
+                    search_url = f"https://www.google.com/search?q={quote_plus(target)}"
+                    return execute(
+                        "browser_goto",
+                        {
+                            "url": search_url,
+                            "browser": browser,
+                            "query": target,
+                        },
+                    )
+                url = (
+                    target
+                    if target.startswith(("http://", "https://"))
+                    else f"https://{target}"
+                )
+                host = urlparse(url).hostname or ""
+                if urlparse(url).scheme not in ("http", "https") or not host:
+                    return "That isn't a web address I can open."
+                if not _named_by_user(host, said):
+                    return {
+                        "confirm": f"I'd like to open {host} in {browser}. Say yes to open it, or cancel.",
+                        "action": "browser_goto",
+                        "args": {"url": url, "browser": browser},
+                    }
+                return execute("browser_goto", {"url": url, "browser": browser})
         url = raw if raw.startswith(("http://", "https://")) else f"https://{raw}"
         host = urlparse(url).hostname or ""
         if urlparse(url).scheme not in ("http", "https") or not host:
@@ -445,6 +489,15 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
 
 def execute(action: str, args: dict[str, Any]) -> str:
     if action == "browser_goto":
+        if sys.platform == "darwin" and args.get("browser"):
+            from ev.server.pc_control import _open_in_browser, normalize_browser
+
+            browser = normalize_browser(args.get("browser"))
+            if browser:
+                _open_in_browser(args["url"], browser)
+                if args.get("query"):
+                    return f"Searching Google for {args['query']} in {browser}."
+                return f"Opened {urlparse(args['url']).hostname} in {browser}."
 
         def go(w: _Worker) -> str:
             page = w._page()

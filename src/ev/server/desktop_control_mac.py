@@ -766,19 +766,132 @@ def type_text(text: str, newline: str = "enter") -> None:
             press(newline)
 
 
-# -- AppleScript tab switching -----------------------------------------------------
+# -- AppleScript browser helpers & tab switching -----------------------------------
 
 
-def switch_to_tab(site: str) -> bool:
-    """Switch to an open Safari or Google Chrome tab matching *site* (URL or title)."""
-    needle = site.lower().strip().removeprefix("https://").removeprefix("http://").removeprefix("www.")
+def open_url(url: str, browser: str | None = None) -> None:
+    """Open *url* in *browser* (e.g. 'Google Chrome' or 'Safari') using `open -a`."""
+    from ev.server.pc_control import normalize_browser
+
+    app = normalize_browser(browser)
+    cmd = ["open", "-a", app, url] if app else ["open", url]
+    subprocess.run(cmd, check=True)
+
+
+def frontmost_app() -> str:
+    """Return the frontmost macOS application process name via AppleScript."""
+    script = (
+        'tell application "System Events" to get name of first application process '
+        "whose frontmost is true"
+    )
+    try:
+        r = subprocess.run(
+            ["osascript", "-e", script],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def active_tab_url(browser: str) -> str:
+    """Return the active tab URL of *browser*'s front window via AppleScript."""
+    from ev.server.pc_control import normalize_browser
+
+    app = normalize_browser(browser)
+    if app == "Safari":
+        prop = "current tab"
+    elif app == "Google Chrome":
+        prop = "active tab"
+    else:
+        return ""
+    script = f'''
+    tell application "System Events"
+        if not (exists process "{app}") then return ""
+    end tell
+    tell application "{app}"
+        if (count of windows) = 0 then return ""
+        try
+            return (URL of {prop} of front window as text)
+        on error
+            return ""
+        end try
+    end tell
+    '''
+    try:
+        r = subprocess.run(
+            ["osascript", "-e", script],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def is_site_active(site: str, browser: str | None = None) -> bool:
+    """Confirm *browser* (or Safari/Chrome if unspecified) is frontmost and its
+    active tab URL contains *site* (read via AppleScript)."""
+    from ev.server.pc_control import normalize_browser, site_in_url
+
+    front = frontmost_app()
+    if not front:
+        return False
+    front_norm = normalize_browser(front)
+    if browser is not None:
+        want = normalize_browser(browser)
+        if not want or front_norm != want:
+            return False
+        target = want
+    else:
+        if front_norm not in ("Google Chrome", "Safari"):
+            return False
+        target = front_norm
+    url = active_tab_url(target)
+    return site_in_url(site, url)
+
+
+def switch_to_tab(
+    site: str,
+    browser: str | None = None,
+    *,
+    open_if_missing: bool = False,
+) -> bool:
+    """Switch to an open Safari or Google Chrome tab matching *site* (URL or title).
+
+    When *browser* is specified (or detected in *site*), only that browser is
+    searched. If *open_if_missing* is True and no matching tab exists, opens a
+    new tab with *site* in that browser.
+    """
+    from ev.server.pc_control import (
+        detect_browser,
+        normalize_browser,
+        strip_browser_clause,
+    )
+
+    requested = normalize_browser(browser) if browser is not None else detect_browser(site)
+    cleaned = strip_browser_clause(site).strip()
+    needle = (
+        cleaned.lower()
+        .removeprefix("https://")
+        .removeprefix("http://")
+        .removeprefix("www.")
+    )
     if len(needle) < 3:
         return False
     safe = needle.replace("\\", "\\\\").replace('"', '\\"')
-    scripts = [
-        (
-            "Safari",
-            f'''
+    if "google.com" in needle:
+        cond = f'(u contains "{safe}") or (nm contains "{safe}")'
+    else:
+        cond = (
+            f'(u does not contain "google.com/search") and '
+            f'((u contains "{safe}") or (nm contains "{safe}"))'
+        )
+    scripts = {
+        "Safari": f'''
             tell application "System Events"
                 if not (exists process "Safari") then return "NO"
             end tell
@@ -795,7 +908,7 @@ def switch_to_tab(site: str) -> bool:
                         try
                             set nm to (name of t as text)
                         end try
-                        if (u contains "{safe}") or (nm contains "{safe}") then
+                        if {cond} then
                             set current tab of w to t
                             set index of w to 1
                             activate
@@ -806,10 +919,7 @@ def switch_to_tab(site: str) -> bool:
             end tell
             return "NO"
             ''',
-        ),
-        (
-            "Google Chrome",
-            f'''
+        "Google Chrome": f'''
             tell application "System Events"
                 if not (exists process "Google Chrome") then return "NO"
             end tell
@@ -826,7 +936,7 @@ def switch_to_tab(site: str) -> bool:
                         try
                             set nm to (title of t as text)
                         end try
-                        if (u contains "{safe}") or (nm contains "{safe}") then
+                        if {cond} then
                             set active tab index of w to idx
                             set index of w to 1
                             activate
@@ -837,9 +947,16 @@ def switch_to_tab(site: str) -> bool:
             end tell
             return "NO"
             ''',
-        ),
-    ]
-    for _app, script in scripts:
+    }
+    if browser is not None:
+        targets = [requested] if requested in scripts else []
+    elif requested is not None:
+        targets = [requested] if requested in scripts else []
+    else:
+        targets = ["Safari", "Google Chrome"]
+
+    for app in targets:
+        script = scripts[app]
         try:
             r = subprocess.run(
                 ["osascript", "-e", script],
@@ -851,6 +968,15 @@ def switch_to_tab(site: str) -> bool:
                 return True
         except Exception:
             continue
+
+    if open_if_missing and targets:
+        url = (
+            cleaned
+            if cleaned.startswith(("http://", "https://"))
+            else f"https://{cleaned}"
+        )
+        open_url(url, browser=targets[0])
+        return True
     return False
 
 

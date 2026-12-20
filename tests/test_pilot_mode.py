@@ -37,6 +37,7 @@ def _setup(monkeypatch, rounds, results=None):
     fake_desktop_control(monkeypatch, fake_dc)
     monkeypatch.setattr(p, "_Stop", _NoStop)
     monkeypatch.setattr(p, "_stream", lambda msgs: iter([next(replies)]))
+    monkeypatch.setattr(p, "_browser_site_confirmed", lambda *a, **kw: True)
 
     def run_tool(conv, name, args, said=""):
         calls.append((name, args))

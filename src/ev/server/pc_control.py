@@ -29,9 +29,103 @@ from ev.core.utils import open_path
 
 _MAC = sys.platform == "darwin"
 
-# site -> when open_website last opened it. ponytail: time only; a tab closed
-# within 3 minutes is "still open" until then.
-_OPENED: dict[str, float] = {}
+# (browser, site) -> when open_website last opened it. Keying by browser ensures
+# opening youtube.com in Safari doesn't block opening it in Chrome.
+_OPENED: dict[Any, float] = {}
+
+_BROWSER_ALIASES = {
+    "chrome": "Google Chrome",
+    "google chrome": "Google Chrome",
+    "safari": "Safari",
+}
+_BROWSER_NAME_RE = r"(?:google\s+chrome|chrome|safari)"
+_BROWSER_PREP_LEAD = re.compile(
+    rf"^\s*(?:please\s+)?(?:on|in|using|with|via)\s+(?:(?:the|my)\s+)?({_BROWSER_NAME_RE})\b(?:\s+browser)?(?:\s*[,:]|\s+)",
+    re.I,
+)
+_BROWSER_PREP_TRAIL = re.compile(
+    rf"\s+(?:on|in|using|with|via)\s+(?:(?:the|my)\s+)?({_BROWSER_NAME_RE})\b(?:\s+browser)?\s*[.!?]*$",
+    re.I,
+)
+_BROWSER_PREP_ANY = re.compile(
+    rf"\b(?:on|in|using|with|via)\s+(?:(?:the|my)\s+)?({_BROWSER_NAME_RE})\b(?:\s+browser)?",
+    re.I,
+)
+_BROWSER_OPEN_CLAUSE = re.compile(
+    rf"\b(?:open|launch|start|use)\s+(?:(?:the|my)\s+)?({_BROWSER_NAME_RE})\b(?:\s+browser)?\s*(?:,|and\b|then\b|to\b)",
+    re.I,
+)
+
+
+def normalize_browser(name: str | None) -> str | None:
+    """Map user/tool browser names to canonical macOS app names."""
+    if not name:
+        return None
+    key = re.sub(
+        r"^(?:the|my)\s+|\s+browser$", "", str(name).strip().lower()
+    ).strip()
+    return _BROWSER_ALIASES.get(key)
+
+
+def detect_browser(text: str | None) -> str | None:
+    """Detect an explicitly requested browser ('Google Chrome' or 'Safari') in *text*."""
+    if not text:
+        return None
+    if m := _BROWSER_PREP_LEAD.search(text):
+        return normalize_browser(m.group(1))
+    if m := _BROWSER_PREP_TRAIL.search(text):
+        return normalize_browser(m.group(1))
+    if matches := list(_BROWSER_PREP_ANY.finditer(text)):
+        return normalize_browser(matches[-1].group(1))
+    if m := _BROWSER_OPEN_CLAUSE.search(text):
+        return normalize_browser(m.group(1))
+    return None
+
+
+def strip_browser_clause(text: str) -> str:
+    """Remove a leading or trailing 'on Chrome' / 'in Safari' clause from *text*."""
+    cleaned = _BROWSER_PREP_LEAD.sub("", text).strip()
+    cleaned = _BROWSER_PREP_TRAIL.sub("", cleaned).strip()
+    return cleaned or text.strip()
+
+
+def site_in_url(site: str, url: str) -> bool:
+    """Return True if *url*'s host (and path, if specified) matches *site*."""
+    if not site or not url:
+        return False
+    raw_url = url.strip().lower()
+    if not raw_url.startswith(("http://", "https://")):
+        return False
+    parsed_url = urlparse(raw_url)
+    actual_host = (parsed_url.hostname or "").lower().removeprefix("www.")
+    if not actual_host:
+        return False
+    raw_site = site.strip().lower()
+    site_with_scheme = (
+        raw_site if raw_site.startswith(("http://", "https://")) else f"https://{raw_site}"
+    )
+    parsed_site = urlparse(site_with_scheme)
+    want_host = (parsed_site.hostname or "").lower().removeprefix("www.")
+    if not want_host:
+        return False
+    if "." in want_host:
+        host_ok = actual_host == want_host or actual_host.endswith(f".{want_host}")
+    else:
+        host_ok = want_host in actual_host
+    if not host_ok:
+        return False
+    want_path = parsed_site.path.rstrip("/")
+    if want_path:
+        return want_path in parsed_url.path.lower()
+    return True
+
+
+def _open_in_browser(url: str, browser: str | None = None) -> None:
+    """Open *url* in the requested browser on macOS, else the default browser."""
+    if _MAC and browser:
+        subprocess.run(["open", "-a", browser, url], check=True)
+        return
+    webbrowser.open(url)
 
 
 def _running(app: str) -> int | None:
@@ -42,16 +136,25 @@ def _running(app: str) -> int | None:
     return app_window(app)
 
 
-def _switch_to_tab(site: str) -> bool:
+def _switch_to_tab(site: str, browser: str | None = None) -> bool:
     try:
         from ev.server.desktop_control import switch_to_tab
     except Exception:  # not on Windows
         return False
+    if browser is not None:
+        try:
+            return switch_to_tab(site, browser=browser)
+        except TypeError:
+            return False
     return switch_to_tab(site)
 
 
-def _showing(site: str) -> bool:
+def _showing(site: str, browser: str | None = None) -> bool:
     """A window of the user's (not EV's) already shows this site, e.g. "GitHub - Edge"."""
+    # On macOS when a specific browser is requested, window-title matching can hit
+    # a tab in a different browser (e.g. Safari showing YouTube when Chrome was asked).
+    if _MAC and browser:
+        return False
     try:
         from ev.server.desktop_control import _HWNDS, _find_hwnd
     except Exception:  # not on Windows
@@ -80,12 +183,19 @@ TOOLS = [
             "name": "open_website",
             "description": (
                 "Open a website in the USER'S OWN everyday browser (Safari/Chrome on Mac, Edge/Chrome on Windows, where they are signed in), or search "
-                "Google when given plain words. To read or click on that page afterwards, use desktop_elements and "
-                "desktop_click with app 'Safari' or 'Chrome'. Never call this again for a site already open."
+                "Google when given plain words. If the user specifies a browser (e.g. 'on Chrome', 'in Safari'), pass it in browser. "
+                "To read or click on that page afterwards, use desktop_elements and "
+                "desktop_click with app 'Safari' or 'Chrome'. Never call this again for a site already open in that browser."
             ),
             "parameters": {
                 "type": "object",
-                "properties": {"url_or_search": {"type": "string"}},
+                "properties": {
+                    "url_or_search": {"type": "string"},
+                    "browser": {
+                        "type": "string",
+                        "description": "Optional browser requested by the user, e.g. 'Google Chrome' or 'Safari'.",
+                    },
+                },
                 "required": ["url_or_search"],
             },
         },
@@ -561,36 +671,62 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
         raw = str(args.get("url_or_search", "")).strip()[:300]
         if not raw:
             return "Nothing to open."
-        looks_url = "." in raw.split()[0] and " " not in raw
+        browser = (
+            normalize_browser(args.get("browser"))
+            or detect_browser(raw)
+            or detect_browser(said)
+        )
+        target = strip_browser_clause(raw)
+        if not target:
+            return "Nothing to open."
+        looks_url = "." in target.split()[0] and " " not in target
         if not looks_url:
-            webbrowser.open(f"https://www.google.com/search?q={quote_plus(raw)}")
-            return f"Searching Google for {raw}."
-        url = raw if raw.startswith(("http://", "https://")) else f"https://{raw}"
+            search_url = f"https://www.google.com/search?q={quote_plus(target)}"
+            _open_in_browser(search_url, browser)
+            suffix = f" in {browser}" if browser else ""
+            return f"Searching Google for {target}{suffix}."
+        url = (
+            target if target.startswith(("http://", "https://")) else f"https://{target}"
+        )
         host = (urlparse(url).hostname or "").lower()
         if urlparse(url).scheme not in ("http", "https") or not host:
             return "That isn't a web address I can open."
         base = host.removeprefix("www.")
-        # The site in a tab already (any browser window): switch to it, no new tab.
+        opened_key = (browser or "", base)
+        # The site in a tab already (in the requested browser, if any): switch to it.
         # Only for the bare site: "github.com/x/y" may be another page of it.
-        if urlparse(url).path in ("", "/") and _switch_to_tab(base):
-            return f"{host} was already open; I switched to its tab."
-        if time.monotonic() - _OPENED.get(base, -1e9) < 180 or _showing(
-            base
-        ):  # no duplicate tabs
-            bname = "Safari' or 'Chrome" if _MAC else "Edge"
+        switched = (
+            _switch_to_tab(base, browser=browser)
+            if browser
+            else _switch_to_tab(base)
+        )
+        if urlparse(url).path in ("", "/") and switched:
+            where = f" in {browser}" if browser else ""
+            return f"{host} was already open{where}; I switched to its tab."
+        recently_opened = (
+            time.monotonic() - _OPENED.get(opened_key, -1e9) < 180
+            or (not browser and time.monotonic() - _OPENED.get(base, -1e9) < 180)
+        )
+        already_showing = _showing(base, browser=browser) if browser else _showing(base)
+        if recently_opened or already_showing:  # no duplicate tabs in the same browser
+            bname = browser or ("Safari' or 'Chrome" if _MAC else "Edge")
             return (
                 f"{host} is already open in the user's browser. Use desktop_elements and "
                 f"desktop_click with app '{bname}' to read or click on it."
             )
         if base.split(".")[0] in said.lower() or base in said.lower():
-            webbrowser.open(url)
-            _OPENED[base] = time.monotonic()
-            return f"Opened {host}."
+            _open_in_browser(url, browser)
+            _OPENED[opened_key] = time.monotonic()
+            suffix = f" in {browser}" if browser else ""
+            return f"Opened {host}{suffix}."
         # Not named by the user: could be injected (data exfiltration via URL).
+        confirm_args: dict[str, Any] = {"url": url}
+        if browser:
+            confirm_args["browser"] = browser
         return {
             "confirm": f"I'd like to open {host}. Say yes to open it, or cancel.",
             "action": "open_url",
-            "args": {"url": url},
+            "args": confirm_args,
         }
 
     if name == "volume":
@@ -705,7 +841,7 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
 def execute(action: str, args: dict[str, Any]) -> str:
     """Run a user-approved action prepared by run()."""
     if action == "open_url":
-        webbrowser.open(args["url"])
+        _open_in_browser(args["url"], args.get("browser"))
         return f"Opened {urlparse(args['url']).hostname}."
 
     if action == "close_app":
