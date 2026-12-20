@@ -16,11 +16,11 @@ import threading
 
 import numpy as np
 
-VOICE = ev_env(\"VOICE\", "en-US-ChristopherNeural")
-PITCH = ev_env(\"PITCH\", "-12Hz")
-RATE = ev_env(\"RATE\", "-6%")
+VOICE = ev_env("VOICE", "en-US-ChristopherNeural")
+PITCH = ev_env("PITCH", "-12Hz")
+RATE = ev_env("RATE", "-6%")
 # Hindi (Devanagari) read by an English voice comes out mangled: it gets a Hindi voice.
-HINDI_VOICE = ev_env(\"HINDI_VOICE\", "hi-IN-MadhurNeural")
+HINDI_VOICE = ev_env("HINDI_VOICE", "hi-IN-MadhurNeural")
 # Hindi in Latin letters ("haan sir, koi aur baat") too: the model often writes it that
 # way, and the Hindi voice reads it far better (Whisper check: 0.97 vs 0.78 match).
 # ponytail: a word list, not a language model; grow it from what EV actually says.
@@ -45,7 +45,7 @@ def fx(audio: np.ndarray, sr: int, amount: float | None = None) -> np.ndarray:
     """Metallic resonance + a second, slightly late voice + a faint digital buzz."""
     from scipy.signal import butter, lfilter
 
-    k = float(ev_env(\"FX\", "1")) if amount is None else amount
+    k = float(ev_env("FX", "1")) if amount is None else amount
     x = audio.mean(axis=1) if audio.ndim > 1 else audio
     x = x.astype(np.float32)
     if k <= 0:

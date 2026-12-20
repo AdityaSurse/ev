@@ -338,7 +338,7 @@ export function CommandPalette() {
 
         {/* Status messages */}
         {pullError && (
-          <div className="px-4 py-2 text-xs" style={{ color: 'var(--color-error)', background: 'rgba(220,38,38,0.05)' }}>
+          <div className="px-4 py-2 text-xs" style={{ color: 'var(--color-error)', background: 'rgba(255,159,10,0.05)' }}>
             {pullError}
           </div>
         )}
@@ -348,7 +348,7 @@ export function CommandPalette() {
           </div>
         )}
         {tab === 'cloud' && cloudKeyError && (
-          <div className="px-4 py-2 text-xs" style={{ color: 'var(--color-error)', background: 'rgba(220,38,38,0.05)' }}>
+          <div className="px-4 py-2 text-xs" style={{ color: 'var(--color-error)', background: 'rgba(255,159,10,0.05)' }}>
             {cloudKeyError}
           </div>
         )}

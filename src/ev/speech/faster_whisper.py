@@ -120,7 +120,7 @@ class FasterWhisperBackend(SpeechBackend):
                 kwargs = {}
                 if language:
                     kwargs["language"] = language
-                if hotwords := ev_env(\"STT_HOTWORDS\", "").strip():
+                if hotwords := ev_env("STT_HOTWORDS", "").strip():
                     kwargs["hotwords"] = hotwords  # names Whisper mishears
 
                 segments_iter, info = model.transcribe(tmp.name, **kwargs)

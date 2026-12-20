@@ -59,7 +59,7 @@ def tty_wants_runtime_panel(cli_skip: bool = False) -> bool:
 
     if cli_skip:
         return False
-    skip = (ev_env(\"SKIP_RUNTIME_PANEL\", "") or "").strip().lower() in (
+    skip = (ev_env("SKIP_RUNTIME_PANEL", "") or "").strip().lower() in (
         "1",
         "true",
         "yes",

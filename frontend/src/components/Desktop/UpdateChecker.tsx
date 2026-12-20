@@ -139,7 +139,7 @@ export function UpdateChecker() {
 
       {state === 'error' && (
         <div style={styles.row}>
-          <span style={{ color: '#f38ba8' }}>Update error: {errorMsg}</span>
+          <span style={{ color: '#FF9F0A' }}>Update error: {errorMsg}</span>
         </div>
       )}
     </div>

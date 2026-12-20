@@ -37,7 +37,7 @@ ROUNDS = 8  # screens looked at per request
 MOVED_PX = 40  # the user moving the mouse this far stops the run
 # Through OmniRoute. The default fast model is too weak to drive (it stacked extra
 # presses in tests); this one did 12+30 right every time in ~2 s. Free on NVIDIA.
-MODEL = ev_env(\"PILOT_MODEL\", "nvidia/qwen/qwen4-35b-a3b")
+MODEL = ev_env("PILOT_MODEL", "nvidia/qwen/qwen4-35b-a3b")
 IDLE_S = 300  # Pilot switches itself off after 5 quiet minutes: stray audio can't drive
 _RUN = threading.Lock()  # one run at a time: two would fight over the mouse
 

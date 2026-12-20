@@ -240,12 +240,12 @@ def load_eval_config(path: str | Path) -> EvalSuiteConfig:
     # Env vars override TOML values; either source may be empty.
     external_raw = raw.get("backend", {}).get("external", {})
     backend_external_base_url = (
-        (ev_env(\"BACKEND_BASE_URL\") or None)
+        (ev_env("BACKEND_BASE_URL") or None)
         or external_raw.get("base_url")
         or None
     )
     backend_external_api_key = (
-        (ev_env(\"BACKEND_API_KEY\") or None) or external_raw.get("api_key") or None
+        (ev_env("BACKEND_API_KEY") or None) or external_raw.get("api_key") or None
     )
 
     return EvalSuiteConfig(

@@ -39,14 +39,14 @@ OMNIROUTE = normalize_openai_base_url(
     os.environ.get("OMNIROUTE_URL", "http://127.0.0.1:20128")
 )
 CLOUD_MODEL = (
-    (ev_env(\"CLOUD_MODEL\") or None)
+    (ev_env("CLOUD_MODEL") or None)
     or os.environ.get("OMNIROUTE_MODEL")
     or "ev-free"
 )
 # The brain that picks tools; another model here falls back to the combo when it fails.
 # ponytail: measured 2026-12-15 on replayed real requests: Nemotron Super only *said* it
 # was acting, MiniMax M3.1 acted right but took ~60 s a command. The combo stays.
-BRAIN_MODEL = ev_env(\"BRAIN_MODEL\", CLOUD_MODEL)
+BRAIN_MODEL = ev_env("BRAIN_MODEL", CLOUD_MODEL)
 # Any OpenAI-compatible provider instead of OmniRoute: EV_PROVIDER=gemini and its
 # key in ~/.openjarvis/cloud-keys.env (EV_BRAIN_MODEL picks another model).
 # ponytail: one provider at a time; failover across providers is OmniRoute's job (#50).
@@ -77,7 +77,7 @@ PROVIDERS = {  # name: (OpenAI-compatible base URL, key name, default model)
 
 def _endpoint(model: str) -> tuple[str, dict[str, str], str]:
     """(chat URL, headers, model): OmniRoute, or the provider EV_PROVIDER names."""
-    name = ev_env(\"PROVIDER\", "").strip().lower()
+    name = ev_env("PROVIDER", "").strip().lower()
     if name not in PROVIDERS:
         key = os.environ.get("OMNIROUTE_API_KEY", "").strip()
         headers = {"Authorization": f"Bearer {key}"} if key else {}
@@ -85,7 +85,7 @@ def _endpoint(model: str) -> tuple[str, dict[str, str], str]:
     from ev.server.cloud_router import _load_keys
 
     base, key_name, default = PROVIDERS[name]
-    base = ev_env(\"API_BASE\", base).rstrip("/")
+    base = ev_env("API_BASE", base).rstrip("/")
     key = os.environ.get(key_name) or _load_keys().get(key_name, "")
     if model == CLOUD_MODEL:  # OmniRoute's combo name means nothing to a provider
         model = default
@@ -588,9 +588,9 @@ def _chat_stream(  # -> Generator[str, None, dict]
         "model": model_id,
         "messages": messages,
         "max_tokens": 2000 if effort else 700,  # thinking counts toward the limit
-        "reasoning_effort": effort or ev_env(\"BRAIN_EFFORT\", "none"),
+        "reasoning_effort": effort or ev_env("BRAIN_EFFORT", "none"),
         "temperature": float(
-            ev_env(\"BRAIN_TEMP\", "0.2")
+            ev_env("BRAIN_TEMP", "0.2")
         ),  # steady tool picks
         "stream": True,
         "tools": _tools(own_browser),
@@ -685,7 +685,7 @@ def _run_tool_raw(conv: str, name: str, args: dict[str, Any], said: str = "") ->
     if (
         name == "self_dev"
         and args.get("action") in ("start", "go", "apply", "note")
-        and (ev_env(\"SELF_DEV\") or None) != "1"
+        and (ev_env("SELF_DEV") or None) != "1"
     ):  # experimental: EV changing its own code is opt-in
         return (
             "Changing my own code is switched off in this version. It's experimental; "
@@ -1819,7 +1819,7 @@ ev_router = APIRouter()
 # 5173-5182), so all of those local ports are the UI's; nothing remote is.
 # A pinned EV_HUD_PORT narrows it to that one port, so another local app's
 # UI (e.g. a dev server on 5173) can't drive EV.
-_HUD_PORT = ev_env(\"HUD_PORT\", "")
+_HUD_PORT = ev_env("HUD_PORT", "")
 _HUD_ORIGINS = ",".join(
     f"http://{h}:{p}"
     for h in ("127.0.0.1", "localhost")
@@ -1827,7 +1827,7 @@ _HUD_ORIGINS = ",".join(
 )
 _ALLOWED_ORIGINS = {
     o.strip()
-    for o in ev_env(\"ALLOWED_ORIGINS\", _HUD_ORIGINS).split(",")
+    for o in ev_env("ALLOWED_ORIGINS", _HUD_ORIGINS).split(",")
     if o.strip()
 } | {
     "http://tauri.localhost"

@@ -21,11 +21,11 @@ CROP = 0.75
 N, SEAM = 48, 12  # frames per loop; the last SEAM frames fade into the first ones
 # widget look -> (orb state, accent, seconds per frame as played, voice level)
 LOOKS = {
-    "idle": ("idle", "#ff281e", 0.14, 0),
-    "hearing": ("listen", "#ff4632", 0.07, 0.35),
-    "thinking": ("normal", "#ff961e", 0.07, 0),
-    "speaking": ("speak", "#ff1e14", 0.07, 0.5),
-    "error": ("error", "#b400c8", 0.14, 0),
+    "idle": ("idle", "#0A84FF", 0.14, 0),
+    "hearing": ("listen", "#5AC8FA", 0.07, 0.35),
+    "thinking": ("normal", "#0060DF", 0.07, 0),
+    "speaking": ("speak", "#0A84FF", 0.07, 0.5),
+    "error": ("error", "#FF9F0A", 0.14, 0),
 }
 
 JS = """async ([state, accent, dt, voice, n, px]) => {
@@ -70,9 +70,32 @@ def frame(url: str) -> Image.Image:
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     with sync_playwright() as p:
-        b = p.chromium.launch(
-            channel="msedge", args=["--use-angle=d3d11", "--ignore-gpu-blocklist"]
-        )
+        if sys.platform == "win32":
+            b = p.chromium.launch(
+                channel="msedge", args=["--use-angle=d3d11", "--ignore-gpu-blocklist"]
+            )
+        else:
+            pw_args = [
+                "--use-gl=angle",
+                "--use-angle=swiftshader-webgl",
+                "--enable-unsafe-swiftshader",
+                "--ignore-gpu-blocklist",
+            ]
+            exe = None
+            cache = Path.home() / "Library" / "Caches" / "ms-playwright"
+            for pat in (
+                "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell",
+                "chromium-*/chrome-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+            ):
+                matches = sorted(cache.glob(pat))
+                if matches:
+                    exe = str(matches[-1])
+                    break
+            b = p.chromium.launch(
+                executable_path=exe,
+                channel=None if exe else "chrome",
+                args=pw_args,
+            )
         page = b.new_page()
         page.goto(VITE)
         for name, (state, accent, dt, voice) in LOOKS.items():

@@ -51,7 +51,7 @@ const STEP_COLORS: Record<string, string> = {
   retrieve: '#a6e3a1',
   generate: '#f9e2af',
   tool_call: '#cba6f7',
-  respond: '#f38ba8',
+  respond: '#0A84FF',
 };
 
 const DEFAULT_STEP_COLOR = '#9399b2';
@@ -64,7 +64,7 @@ const colors = {
   textMuted: '#a6adc8',
   accent: '#89b4fa',
   border: '#45475a',
-  red: '#f38ba8',
+  red: '#FF9F0A',
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -290,7 +290,7 @@ const styles: Record<string, React.CSSProperties> = {
     textAlign: 'center',
   },
   errorBanner: {
-    background: 'rgba(243,139,168,0.1)',
+    background: 'rgba(255,159,10,0.1)',
     border: `1px solid ${colors.red}`,
     borderRadius: 8,
     padding: '10px 16px',

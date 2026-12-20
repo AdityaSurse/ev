@@ -416,8 +416,8 @@ def eval_run(
         # hermes/openclaw (Spec §6.2); honored by first-party backends too on
         # this CLI path. Falls back to env vars so users can also set
         # EV_BACKEND_BASE_URL/EV_BACKEND_API_KEY.
-        base_url=base_url or (ev_env(\"BACKEND_BASE_URL\") or None),
-        api_key=api_key or (ev_env(\"BACKEND_API_KEY\") or None),
+        base_url=base_url or (ev_env("BACKEND_BASE_URL") or None),
+        api_key=api_key or (ev_env("BACKEND_API_KEY") or None),
     )
 
     try:

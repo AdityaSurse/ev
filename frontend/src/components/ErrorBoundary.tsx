@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="text-center max-w-sm">
             <div
               className="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-4"
-              style={{ background: 'rgba(220,38,38,0.1)', color: 'var(--color-error)' }}
+              style={{ background: 'rgba(255,159,10,0.1)', color: 'var(--color-error)' }}
             >
               <AlertTriangle size={24} />
             </div>

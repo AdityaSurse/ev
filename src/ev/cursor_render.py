@@ -13,17 +13,17 @@ import os
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-RED, AMBER, GREEN, GREY = (255, 42, 31), (255, 176, 32), (48, 209, 88), (150, 150, 158)
+BLUE, AMBER, GREEN, GREY = (10, 132, 255), (255, 159, 10), (48, 209, 88), (150, 150, 158)
 COLOUR = {
-    "idle": RED,
-    "thinking": RED,
-    "flying": RED,
-    "click": RED,
-    "typing": RED,
+    "idle": BLUE,
+    "thinking": BLUE,
+    "flying": BLUE,
+    "click": BLUE,
+    "typing": BLUE,
     "confirm": AMBER,
     "done": GREEN,
     "stopped": GREY,
-    "error": (255, 69, 58),
+    "error": AMBER,
 }
 _FONTS = {
     "mono": [
@@ -94,7 +94,7 @@ def draw_overlay(  # noqa: PLR0913
     control being acted on; lock 0..1 animates the brackets in. ripple 0..1 after a
     click. label/verb/step: the chip beside the cursor. typed: text being typed.
     """
-    c = COLOUR.get(state, RED)
+    c = COLOUR.get(state, BLUE)
     glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
     g = ImageDraw.Draw(glow)
     d = ImageDraw.Draw(img)
@@ -161,7 +161,7 @@ def draw_overlay(  # noqa: PLR0913
     img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(7 * k)))
     d = ImageDraw.Draw(img)
     d.polygon(dart, fill=(*c, 255), outline=(255, 255, 255, 150))
-    d.line((dart[0], dart[2]), fill=(255, 235, 230, 200), width=max(1, round(k)))
+    d.line((dart[0], dart[2]), fill=(230, 242, 255, 210), width=max(1, round(k)))
 
     # the step label chip, beside and below the tip
     if label or typed or verb:
@@ -176,7 +176,7 @@ def draw_overlay(  # noqa: PLR0913
             parts.append((f"{step:02d}", fs, (130, 130, 140, 255)))
         if verb:
             parts.append((verb, fb, (*c, 255)))
-        parts.append((label + typed, f, (238, 238, 242, 255)))
+        parts.append((label + typed, f, (230, 242, 255, 255)))
         gap = 8 * k
         widths = [d.textlength(s, font=ft) for s, ft, _ in parts]
         caret = bool(typed) and (t * 2) % 1 < 0.6
@@ -185,8 +185,8 @@ def draw_overlay(  # noqa: PLR0913
         d.rounded_rectangle(
             (x, y, x + w_, y + h_),
             7 * k,
-            fill=(12, 12, 16, 232),
-            outline=(255, 255, 255, 30),
+            fill=(11, 30, 63, 232),
+            outline=(90, 200, 250, 75),
             width=max(1, round(k)),
         )
         d.rounded_rectangle(

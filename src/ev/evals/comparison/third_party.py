@@ -165,7 +165,7 @@ def verify_commit_pin(entry: ThirdPartyEntry) -> None:
             f"Either reset the repo to the pinned commit or update _third_party.toml. "
             f"To bypass for this run, set EV_ALLOW_COMMIT_DRIFT=1."
         )
-        if (ev_env(\"ALLOW_COMMIT_DRIFT\") or None) == "1":
+        if (ev_env("ALLOW_COMMIT_DRIFT") or None) == "1":
             LOGGER.warning(msg)
             return
         raise CommitDriftError(msg)

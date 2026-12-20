@@ -52,7 +52,7 @@ const colors = {
   accent: '#89b4fa',
   green: '#a6e3a1',
   yellow: '#f9e2af',
-  red: '#f38ba8',
+  red: '#FF9F0A',
   border: '#45475a',
 } as const;
 
@@ -158,7 +158,7 @@ const styles: Record<string, React.CSSProperties> = {
     textAlign: 'center' as const,
   },
   errorBanner: {
-    background: 'rgba(243,139,168,0.1)',
+    background: 'rgba(255,159,10,0.1)',
     border: `1px solid ${colors.red}`,
     borderRadius: 8,
     padding: '10px 16px',

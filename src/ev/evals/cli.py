@@ -790,12 +790,12 @@ def _run_single(
     base_url = (
         getattr(config, "base_url", None)
         or _metadata.get("base_url")
-        or (ev_env(\"BACKEND_BASE_URL\") or None)
+        or (ev_env("BACKEND_BASE_URL") or None)
     )
     api_key = (
         getattr(config, "api_key", None)
         or _metadata.get("api_key")
-        or (ev_env(\"BACKEND_API_KEY\") or None)
+        or (ev_env("BACKEND_API_KEY") or None)
     )
 
     # TerminalBench V2.1 native: use terminal-bench Harness directly
@@ -1433,11 +1433,11 @@ def run(
         sheets_worksheet=sheets_worksheet,
         sheets_credentials_path=sheets_credentials_path,
         episode_mode=episode_mode,
-        base_url=base_url or (ev_env(\"BACKEND_BASE_URL\") or None),
-        api_key=api_key or (ev_env(\"BACKEND_API_KEY\") or None),
+        base_url=base_url or (ev_env("BACKEND_BASE_URL") or None),
+        api_key=api_key or (ev_env("BACKEND_API_KEY") or None),
         metadata={
-            "base_url": base_url or (ev_env(\"BACKEND_BASE_URL\") or None),
-            "api_key": api_key or (ev_env(\"BACKEND_API_KEY\") or None),
+            "base_url": base_url or (ev_env("BACKEND_BASE_URL") or None),
+            "api_key": api_key or (ev_env("BACKEND_API_KEY") or None),
         },
     )
 

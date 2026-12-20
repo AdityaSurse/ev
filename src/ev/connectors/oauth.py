@@ -592,7 +592,7 @@ def _wait_for_callback_code(
                 self.wfile.write(
                     b"<html><body style='font-family:system-ui;text-align:center;"
                     b"padding:60px'>"
-                    b"<h2 style='color:#ef4444'>Authorization Failed</h2>"
+                    b"<h2 style='color:#FF9F0A'>Authorization Failed</h2>"
                     b"<p>Please close this tab and try again.</p>"
                     b"</body></html>"
                 )

@@ -38,7 +38,7 @@ def check_and_route(ctx: click.Context) -> None:
 
     if _cfg.DEFAULT_CONFIG_PATH.exists():
         pick_bare = bool(getattr(ctx, "obj", None) and ctx.obj.get("pick_model_bare"))
-        skip = (ev_env(\"SKIP_MODEL_PICK\", "") or "").strip().lower() in (
+        skip = (ev_env("SKIP_MODEL_PICK", "") or "").strip().lower() in (
             "1",
             "true",
             "yes",

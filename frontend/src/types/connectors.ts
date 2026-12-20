@@ -117,7 +117,7 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     auth_type: 'oauth',
     category: 'communication',
     icon: 'Mail',
-    color: 'text-red-400',
+    color: 'text-sky-400',
     description: 'Email messages and threads',
     unitLabel: 'emails',
     steps: [

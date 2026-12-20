@@ -55,9 +55,9 @@ RUN uv export --frozen --no-dev --extra server --no-emit-project > requirements.
 COPY src/ src/
 COPY rust/ rust/
 COPY scripts/install scripts/install
-COPY configs/ultron/examples configs/ultron/examples
+COPY configs/ev/examples configs/ev/examples
 
-COPY --from=frontend /src/ultron/server/static src/ultron/server/static/
+COPY --from=frontend /src/ev/server/static src/ev/server/static/
 
 RUN uv pip install --python /opt/openjarvis/venv/bin/python --no-deps . && \
     maturin build --release \
@@ -92,5 +92,5 @@ USER openjarvis
 
 EXPOSE 8000
 
-ENTRYPOINT ["ultron"]
+ENTRYPOINT ["ev"]
 CMD ["serve", "--host", "0.0.0.0", "--port", "8000"]

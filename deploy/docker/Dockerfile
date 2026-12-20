@@ -47,10 +47,10 @@ RUN pip install --no-cache-dir uv && \
 COPY src/ src/
 COPY rust/ rust/
 COPY scripts/install scripts/install
-COPY configs/ultron/examples configs/ultron/examples
+COPY configs/ev/examples configs/ev/examples
 
 # Copy built frontend into the server static directory
-COPY --from=frontend /src/ultron/server/static src/ultron/server/static/
+COPY --from=frontend /src/ev/server/static src/ev/server/static/
 
 # Install the project itself without re-resolving dependencies.
 RUN uv pip install --system --no-deps . && \
@@ -81,8 +81,8 @@ USER openjarvis
 
 EXPOSE 8000
 
-# Keep `ultron` as the image entrypoint so Docker and Compose command overrides
+# Keep `ev` as the image entrypoint so Docker and Compose command overrides
 # remain subcommands (for example, `docker run IMAGE serve ...`). Platforms
 # such as Render replace CMD while preserving this entrypoint.
-ENTRYPOINT ["ultron"]
+ENTRYPOINT ["ev"]
 CMD ["serve", "--host", "0.0.0.0", "--port", "8000"]

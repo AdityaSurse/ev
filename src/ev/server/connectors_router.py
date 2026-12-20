@@ -816,7 +816,7 @@ def create_connectors_router():
             return HTMLResponse(
                 content=(
                     f"<html><body style='{_style}'>"
-                    f"<h2 style='color:#ef4444'>Authorization Failed</h2>"
+                    f"<h2 style='color:#FF9F0A'>Authorization Failed</h2>"
                     f"<p>{error}</p>"
                     "<script>setTimeout(()=>window.close(),3000)</script>"
                     "</body></html>"
@@ -849,7 +849,7 @@ def create_connectors_router():
             return HTMLResponse(
                 content=(
                     f"<html><body style='{_style}'>"
-                    f"<h2 style='color:#ef4444'>Token Exchange Failed</h2>"
+                    f"<h2 style='color:#FF9F0A'>Token Exchange Failed</h2>"
                     f"<p>{exc}</p>"
                     "</body></html>"
                 ),

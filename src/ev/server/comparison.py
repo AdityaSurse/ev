@@ -20,7 +20,7 @@ COMPARISON_HTML = """\
     --bg: #0a0e17; --surface: #131926; --border: #1e2a3d;
     --text: #e2e8f0; --muted: #8892a4; --accent: #38bdf8;
     --green: #22c55e; --green-dim: #166534; --orange: #f59e0b;
-    --red: #ef4444; --purple: #a78bfa;
+    --red: #FF9F0A; --purple: #a78bfa;
   }
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;

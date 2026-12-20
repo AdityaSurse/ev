@@ -25,7 +25,7 @@ CLOUD = [
     (
         "https://integrate.api.nvidia.com/v1",
         "NVIDIA_API_KEY",
-        ev_env(\"VISION_CLOUD\", "nvidia/nemotron-3.5-super-vl-120b-a12b"),
+        ev_env("VISION_CLOUD", "nvidia/nemotron-3.5-super-vl-120b-a12b"),
     ),
     # Read the test photo in 2.8 s while Super VL hung (2026-12-16).
     (

@@ -965,7 +965,7 @@ export function SettingsPage() {
                   background: confirmClear ? 'var(--color-error)' : 'transparent',
                   border: '1px solid var(--color-error)',
                 }}
-                onMouseEnter={(e) => { if (!confirmClear) e.currentTarget.style.background = 'rgba(220,38,38,0.1)'; }}
+                onMouseEnter={(e) => { if (!confirmClear) e.currentTarget.style.background = 'rgba(255,159,10,0.1)'; }}
                 onMouseLeave={(e) => { if (!confirmClear) e.currentTarget.style.background = 'transparent'; }}
               >
                 <Trash2 size={12} /> {confirmClear ? 'Click again to confirm' : 'Clear'}

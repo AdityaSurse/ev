@@ -27,7 +27,7 @@ MODEL = DIR / "voxceleb_resnet34_LM.onnx"
 PRINT = DIR / "owner.npy"
 # Owner scored 0.36-0.54 live (enrolled in the window, heard by the desktop mic);
 # other voices ~0.1. ponytail: one global threshold; tune with EV_VOICE_ID.
-THRESHOLD = float(ev_env(\"VOICE_ID\", "0.3"))
+THRESHOLD = float(ev_env("VOICE_ID", "0.3"))
 MIN_SECONDS = 0.8  # shorter clips ("yes", "stop") can't be judged: let them through
 SR = 16000
 # Read-aloud lines for learning a voice, like phone assistants use.

@@ -1842,7 +1842,7 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
           <div
             className="text-sm px-3 py-2 rounded-lg"
             style={{
-              background: 'rgba(255,80,80,0.08)',
+              background: 'rgba(255,159,10,0.08)',
               border: '1px solid var(--color-error)',
               color: 'var(--color-error)',
             }}

@@ -79,7 +79,7 @@ def _default_num_ctx() -> int:
     typical consumer GPU.
     """
     try:
-        return int(ev_env(\"NUM_CTX\", "16384"))
+        return int(ev_env("NUM_CTX", "16384"))
     except ValueError:
         return 16384
 
@@ -101,12 +101,12 @@ def _ollama_request_options(
         options["num_ctx"] = _default_num_ctx()
     if kwargs.get("num_gpu") is not None:
         options["num_gpu"] = int(kwargs["num_gpu"])
-    elif (ev_env(\"NUM_GPU\") or None):
+    elif (ev_env("NUM_GPU") or None):
         # Layers to offload to the GPU (large value = all). Lets the API
         # server match `ev chat`'s "-1 = all layers" when Ollama's own
         # estimate would otherwise split the model onto the CPU.
         try:
-            options["num_gpu"] = int(ev_env(\"NUM_GPU\"))
+            options["num_gpu"] = int(ev_env("NUM_GPU"))
         except ValueError:
             pass
     return options

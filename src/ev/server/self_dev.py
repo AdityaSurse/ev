@@ -29,11 +29,11 @@ from ev.core.utils import open_path
 
 REPO = Path(__file__).resolve().parents[3]
 HOME = get_config_dir() / "self-dev"
-PLANNER = ev_env(\"DEV_PLANNER\", "nvidia/moonshotai/kimi-k3.1-pro")
-CODER = ev_env(\"DEV_CODER\", "nvidia/minimaxai/minimax-m3.1-flash")
-OMNIROUTE = ev_env(\"DEV_GATEWAY\", "http://127.0.0.1:20128")
+PLANNER = ev_env("DEV_PLANNER", "nvidia/moonshotai/kimi-k3.1-pro")
+CODER = ev_env("DEV_CODER", "nvidia/minimaxai/minimax-m3.1-flash")
+OMNIROUTE = ev_env("DEV_GATEWAY", "http://127.0.0.1:20128")
 # The real binary, not the npm .cmd shim: a request passed through cmd.exe could inject.
-CLAUDE = (ev_env(\"DEV_CLAUDE\") or None) or str(
+CLAUDE = (ev_env("DEV_CLAUDE") or None) or str(
     Path(os.environ.get("APPDATA", ""))
     / "npm/node_modules/@anthropic-ai/claude-code/bin/claude.exe"
 )
@@ -88,7 +88,7 @@ TOOLS = [
     },
 ]
 NAMES = {"self_dev"}
-REVIEWER = ev_env(\"DEV_REVIEWER\", PLANNER)
+REVIEWER = ev_env("DEV_REVIEWER", PLANNER)
 SKILLS = Path.home() / ".claude" / "skills"  # the user's ponytail / Karpathy skills
 
 

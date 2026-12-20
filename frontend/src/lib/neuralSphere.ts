@@ -145,7 +145,7 @@ export function drawSphere(g: CanvasRenderingContext2D, mesh: Mesh, c: number, R
     g.lineWidth = lw * (2.2 + layer * 0.8); // soft bloom pass
     g.stroke();
     g.globalAlpha = (0.25 + layer * 0.25) * (0.85 + level * 0.5);
-    g.strokeStyle = layer === 2 ? '#ffb59e' : col;
+    g.strokeStyle = layer === 2 ? '#5AC8FA' : col;
     g.lineWidth = lw * (0.45 + layer * 0.3);
     g.stroke();
   }
@@ -184,7 +184,7 @@ export function drawSphere(g: CanvasRenderingContext2D, mesh: Mesh, c: number, R
     g.lineTo(hx, hy);
     g.stroke();
     g.globalAlpha = 0.95 * near;
-    g.strokeStyle = '#ffc2a8';
+    g.strokeStyle = '#E6F2FF';
     g.lineWidth = lw * 2;
     g.stroke();
     g.fillStyle = '#ffffff';
@@ -210,7 +210,7 @@ export function drawSphere(g: CanvasRenderingContext2D, mesh: Mesh, c: number, R
     if (fl < 0.02) continue;
     const glow = g.createRadialGradient(proj[i * 3], proj[i * 3 + 1], 0, proj[i * 3], proj[i * 3 + 1], lw * 9 * fl);
     glow.addColorStop(0, '#ffffff');
-    glow.addColorStop(0.3, '#ff6a3d');
+    glow.addColorStop(0.3, '#0A84FF');
     glow.addColorStop(1, `${col}00`);
     g.globalAlpha = fl;
     g.fillStyle = glow;
@@ -222,7 +222,7 @@ export function drawSphere(g: CanvasRenderingContext2D, mesh: Mesh, c: number, R
   const r = R * (0.22 + level * 0.25 + 0.02 * Math.sin(t / 500));
   const core = g.createRadialGradient(cxp, cyp, 0, cxp, cyp, r);
   core.addColorStop(0, '#ffffff');
-  core.addColorStop(0.25, '#ffd2b8cc');
+  core.addColorStop(0.25, '#5AC8FAcc');
   core.addColorStop(0.6, `${col}55`);
   core.addColorStop(1, `${col}00`);
   g.globalAlpha = 0.9;

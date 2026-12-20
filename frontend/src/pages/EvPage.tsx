@@ -33,11 +33,11 @@ type Look = 'orb' | 'humanoid';
 type Line = { role: 'user' | 'ev' | 'system'; text: string; meta?: string };
 
 const ACCENTS = {
-  ev: { label: 'EV red', c: '#ff2a1f' },
-  neon: { label: 'Neon blue', c: '#2f9bff' },
-  arc: { label: 'Arc cyan', c: '#3ee6ff' },
-  crimson: { label: 'Crimson', c: '#ff4d5e' },
-  gold: { label: 'Gold', c: '#ffc247' },
+  ev: { label: 'EV blue', c: '#0A84FF' },
+  neon: { label: 'Deep blue', c: '#0060DF' },
+  arc: { label: 'Ice cyan', c: '#5AC8FA' },
+  ice: { label: 'Ice white', c: '#E6F2FF' },
+  gold: { label: 'Amber', c: '#FF9F0A' },
   emerald: { label: 'Emerald', c: '#3dffa8' },
   violet: { label: 'Violet', c: '#b388ff' },
 } as const;
@@ -1800,7 +1800,7 @@ export function EvPage() {
             <label>
               Core
               <select value={settings.orb} onChange={(e) => update({ orb: e.target.value as Settings['orb'] })}>
-                <option value="neural">Neural orb (red dust cloud, reacts to every state)</option>
+                <option value="neural">Neural orb (blue dust cloud, reacts to every state)</option>
                 <option value="classic">Classic web (lighter, no WebGL)</option>
               </select>
             </label>
@@ -2089,9 +2089,9 @@ function Meter({ label, pct, value, spark, mini, warn = 'high' }: { label: strin
 }
 
 const CSS = `
-.jv{--bg:#070203;--panel:rgba(18,4,6,.42);--line:color-mix(in srgb,var(--acc) 28%,transparent);--text:#ffe8e4;--muted:#c49a95;
+.jv{--bg:var(--ev-night);--panel:rgba(11,30,63,.48);--line:color-mix(in srgb,var(--acc) 28%,transparent);--text:var(--ev-ice);--muted:#8FB3D9;
   position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;color:var(--text);
-  background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--acc) 14%,#160405) 0%,var(--bg) 55%,#000 100%);
+  background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--acc) 14%,var(--ev-panel)) 0%,var(--ev-night) 55%,#000 100%);
   font:15px/1.5 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .jv *{box-sizing:border-box}
 .jv-grid{position:absolute;inset:0;pointer-events:none;
@@ -2148,7 +2148,7 @@ const CSS = `
 .jv-line{flex:none;margin:0;font-size:15px;line-height:1.55}
 .jv-line b{display:block;font:600 11px/1.6 "Cascadia Mono",Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
 .jv-ev b{color:var(--acc)}
-.jv-system{color:#ffb4a8;font-size:13px}
+.jv-system{color:var(--ev-accent);font-size:13px}
 .jv-hint{margin:0;color:var(--muted);font-size:14px}
 .jv-dots{animation:jv-blink 1s steps(2) infinite}
 .jv-sys{flex:none}
@@ -2163,8 +2163,8 @@ const CSS = `
 .jv-find-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jv-find-target{color:var(--muted);font:11px/1.4 "Cascadia Mono",Consolas,monospace;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jv-sev-dot{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
-.jv-sev-critical{color:#ff3b3b}
-.jv-sev-high{color:#ff6b3d}
+.jv-sev-critical{color:var(--ev-error)}
+.jv-sev-high{color:var(--ev-error)}
 .jv-sev-medium{color:#ffb13d}
 .jv-sev-low{color:#ffe14d}
 .jv-sev-info{color:#8fb9c9}
@@ -2198,7 +2198,7 @@ const CSS = `
 
 .jv-look-humanoid .jv-core-wrap{align-self:end;margin-bottom:6px}
 
-.jv-look-humanoid{background:#030102;--panel:rgba(10,2,3,.28)}
+.jv-look-humanoid{background:var(--ev-night);--panel:rgba(11,30,63,.35)}
 .jv-top,.jv-stage,.jv-bar{z-index:1}
 .jv-fold{display:flex;align-items:center;gap:10px;width:100%;min-height:28px;padding:0;border:0;background:none;color:var(--acc);cursor:pointer;font:inherit;text-align:left}
 .jv-fold h2{margin:0!important}
@@ -2242,7 +2242,7 @@ const CSS = `
 .jv-checks li{display:flex;gap:6px;align-items:center;min-width:0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:jv-fade .35s ease}
 .jv-checks li span{flex:none;width:14px;height:14px;display:grid;place-items:center;border-radius:50%;font-size:9px;color:#06110a;background:#5fe08a;box-shadow:0 0 6px #5fe08a}
 .jv-checks li.bad{color:var(--text)}
-.jv-checks li.bad span{background:#ff3b3b;color:#fff;box-shadow:0 0 6px #ff3b3b}
+.jv-checks li.bad span{background:var(--ev-error);color:#050B18;box-shadow:0 0 6px var(--ev-error)}
 .jv-test-passed{color:#5fe08a}
 .jv-now .jv-sum{display:flex;align-items:center;gap:7px;color:var(--text)}
 .jv-pulse{flex:none;width:7px;height:7px;border-radius:50%;background:var(--muted)}
@@ -2255,7 +2255,7 @@ const CSS = `
 .jv-feed b{font:600 11px/1.4 "Cascadia Mono",Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
 .jv-feed time{font:10px/1.4 "Cascadia Mono",Consolas,monospace;color:var(--muted)}
 .jv-feed span{grid-column:1/-1;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.jv-test-failed{color:#ff6b6b}
+.jv-test-failed{color:var(--ev-error)}
 
 .jv-hot .jv-track::before{background:linear-gradient(90deg,#ff9a3d,#ffcf6b);box-shadow:0 0 10px #ffb13d}
 .jv-mini{display:flex;flex-direction:column;gap:3px;width:42px}
