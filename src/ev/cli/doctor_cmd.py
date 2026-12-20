@@ -432,10 +432,107 @@ _STATUS_ICONS = {
 }
 
 
+def _check_macos_env() -> List[CheckResult]:
+    """macOS hardware, disk, cache paths, local services, permissions, and mic."""
+    if sys.platform != "darwin":
+        return []
+    import platform
+    import socket
+    from pathlib import Path
+
+    results: List[CheckResult] = []
+    # macOS version + arch
+    mac_ver = platform.mac_ver()[0] or "unknown"
+    arch = platform.machine()
+    chip = "Apple Silicon (arm64)" if arch == "arm64" else f"Intel ({arch})"
+    results.append(CheckResult("macOS", "ok", f"{mac_ver} · {chip}"))
+
+    # Free space on / and EV disk
+    repo_root = Path(__file__).resolve().parents[3]
+    try:
+        root_free = shutil.disk_usage("/").free / (1024**3)
+        results.append(
+            CheckResult("Disk free (/)", "ok" if root_free >= 10 else "warn", f"{root_free:.1f} GB")
+        )
+    except OSError as exc:
+        results.append(CheckResult("Disk free (/)", "warn", str(exc)))
+    try:
+        ev_free = shutil.disk_usage(repo_root).free / (1024**3)
+        results.append(
+            CheckResult(
+                f"Disk free (EV: {repo_root})",
+                "ok" if ev_free >= 5 else "warn",
+                f"{ev_free:.1f} GB",
+            )
+        )
+    except OSError as exc:
+        results.append(CheckResult("Disk free (EV)", "warn", str(exc)))
+
+    # External disk cache vars
+    for var in ("EV_HOME", "OLLAMA_MODELS", "HF_HOME"):
+        val = os.environ.get(var, "")
+        if val and val.startswith("/Volumes/"):
+            results.append(CheckResult(var, "ok", f"external disk: {val}"))
+        elif val:
+            results.append(CheckResult(var, "warn", f"not on /Volumes: {val}"))
+        else:
+            results.append(
+                CheckResult(var, "warn", "unset (set in ~/.zshrc to use external disk)")
+            )
+
+    # Local services: Ollama (127.0.0.1:11434) and OmniRoute (127.0.0.1:20128)
+    for label, port in (("Ollama (127.0.0.1:11434)", 11434), ("OmniRoute (127.0.0.1:20128)", 20128)):
+        up = False
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=1.0):
+                up = True
+        except OSError:
+            pass
+        results.append(
+            CheckResult(label, "ok" if up else "warn", "reachable" if up else "not running")
+        )
+
+    # Four macOS permissions (prompt-free)
+    try:
+        from ev import permissions_mac
+
+        for item in permissions_mac.all_status():
+            results.append(
+                CheckResult(
+                    f"Permission: {item['label']}",
+                    "ok" if item["ok"] else "warn",
+                    item["detail"] if item["ok"] else f"missing — {item['hint']}",
+                )
+            )
+    except Exception as exc:
+        results.append(CheckResult("macOS permissions", "warn", str(exc)))
+
+    # Selected microphone
+    try:
+        from ev import ev_desktop
+
+        idx = ev_desktop.pick_mic(ev_desktop.load_settings().get("mic", ""))
+        mics = ev_desktop.list_mics()
+        if idx is not None:
+            import sounddevice as sd
+
+            name = sd.query_devices(idx)["name"]
+            results.append(
+                CheckResult("Microphone", "ok", f"{name} (index {idx}, {len(mics)} available)")
+            )
+        else:
+            results.append(CheckResult("Microphone", "warn", "no non-virtual input device found"))
+    except Exception as exc:
+        results.append(CheckResult("Microphone", "warn", str(exc)))
+
+    return results
+
+
 def _run_all_checks(*, probe_remote: bool = False) -> List[CheckResult]:
     """Run all diagnostic checks and return results."""
     checks: List[CheckResult] = []
     checks.append(_check_python_version())
+    checks.extend(_check_macos_env())
     checks.append(_check_config_exists())
     checks.append(_check_config_parses())
     engine_probes = _probe_engines(probe_remote=probe_remote)

@@ -440,6 +440,16 @@ def calendar_events(day: str | None = "today", days: int = 1) -> list[dict[str, 
 
 
 def read_screen(question: str) -> str:
+    if sys.platform == "darwin":
+        from ev import permissions_mac
+
+        ok, _ = permissions_mac.check_screen_recording()
+        if not ok:
+            return (
+                "Screen reading is off because EV needs Screen Recording permission: "
+                "System Settings > Privacy & Security > Screen Recording "
+                f"(add {permissions_mac.host_app_name()}, then restart EV)."
+            )
     from PIL import ImageGrab
 
     img = ImageGrab.grab()

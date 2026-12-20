@@ -189,6 +189,16 @@ def _cursor_pos() -> tuple[int, int]:
 
 
 def set_on(on: bool) -> str:
+    if on and sys.platform == "darwin":
+        from ev import permissions_mac
+
+        ok, _ = permissions_mac.check_accessibility()
+        if not ok:
+            host = permissions_mac.host_app_name()
+            return (
+                f"Pilot can't drive your Mac yet because Accessibility permission is missing. "
+                f"Add {host} in System Settings > Privacy & Security > Accessibility."
+            )
     STATE.update(on=on, at=time.time(), status="ready" if on else "")
     if on:
         target = "Mac" if sys.platform == "darwin" else "PC"
@@ -360,6 +370,17 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
     from ev.server import desktop_control, ev_brain
 
     run_tool = run_tool or ev_brain._run_tool
+    if sys.platform == "darwin":
+        from ev import permissions_mac
+
+        ok, _ = permissions_mac.check_accessibility()
+        if not ok:
+            host = permissions_mac.host_app_name()
+            yield (
+                f"Pilot can't drive your Mac yet. Add {host} in "
+                "System Settings > Privacy & Security > Accessibility, then try again."
+            )
+            return
     if not _RUN.acquire(blocking=False):
         yield "I'm already driving. Press Esc twice to stop me first."
         return

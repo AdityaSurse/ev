@@ -705,6 +705,17 @@ class Ears:
         return heard
 
     def run(self) -> None:
+        if sys.platform == "darwin":
+            from ev import permissions_mac
+
+            mic_ok, mic_msg = permissions_mac.check_microphone()
+            if not mic_ok:
+                log.warning(
+                    "Microphone permission missing (%s); voice disabled — HUD text box still works.",
+                    mic_msg,
+                )
+                self.app.set_state("paused")
+                return
         import sounddevice as sd
 
         wake, stt = self._models()
@@ -1529,6 +1540,21 @@ class _MacEvDesktop:
             def openVoiceId_(self, _sender) -> None:
                 webbrowser.open(f"{HUD}?settings=voice")
 
+            def checkPermissions_(self, _sender) -> None:
+                desktop_self.show_permissions_panel(force=True)
+
+            def grantPermission_(self, sender) -> None:
+                from ev import permissions_mac
+
+                key = str(sender.representedObject() or "")
+                permissions_mac.open_pane(key)
+
+            def refreshPermissions_(self, _timer) -> None:
+                desktop_self._refresh_permissions_panel()
+
+            def closePermissions_(self, _sender) -> None:
+                desktop_self._close_permissions_panel()
+
             def togglePilot_(self, _sender) -> None:
                 threading.Thread(
                     target=desktop_self.app._set_pilot,
@@ -1693,6 +1719,131 @@ class _MacEvDesktop:
             0.07, self._handler, "onTick:", None, True
         )
 
+        # First-run permissions panel (only when a permission is missing)
+        self._perm_panel = None
+        self._perm_timer = None
+        self._perm_content = None
+        self.show_permissions_panel(force=False)
+
+    def _close_permissions_panel(self) -> None:
+        if self._perm_timer is not None:
+            self._perm_timer.invalidate()
+            self._perm_timer = None
+        if self._perm_panel is not None:
+            self._perm_panel.orderOut_(None)
+
+    def show_permissions_panel(self, force: bool = False) -> None:
+        """Show the blue macOS permissions panel on first launch or from the menu."""
+        from ev import permissions_mac
+
+        items = permissions_mac.all_status()
+        if not force and all(item["ok"] for item in items):
+            return
+        Cocoa = self._Cocoa
+        W, H = 480, 355
+        if self._perm_panel is None:
+            style = (
+                Cocoa.NSWindowStyleMaskTitled
+                | Cocoa.NSWindowStyleMaskClosable
+                | Cocoa.NSWindowStyleMaskUtilityWindow
+            )
+            scr = Cocoa.NSScreen.mainScreen()
+            sw = float(scr.frame().size.width) if scr else 1440.0
+            sh = float(scr.frame().size.height) if scr else 900.0
+            self._perm_panel = Cocoa.NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
+                Cocoa.NSMakeRect((sw - W) / 2, (sh - H) / 2, W, H),
+                style,
+                Cocoa.NSBackingStoreBuffered,
+                False,
+            )
+            self._perm_panel.setTitle_("EV Permissions")
+            self._perm_panel.setLevel_(Cocoa.NSFloatingWindowLevel)
+            self._perm_panel.setBackgroundColor_(
+                Cocoa.NSColor.colorWithRed_green_blue_alpha_(
+                    5 / 255.0, 11 / 255.0, 24 / 255.0, 1.0
+                )
+            )
+            self._perm_content = Cocoa.NSView.alloc().initWithFrame_(
+                Cocoa.NSMakeRect(0, 0, W, H)
+            )
+            self._perm_panel.setContentView_(self._perm_content)
+        self._refresh_permissions_panel()
+        self._perm_panel.makeKeyAndOrderFront_(None)
+        if self._perm_timer is None:
+            self._perm_timer = Cocoa.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
+                2.0, self._handler, "refreshPermissions:", None, True
+            )
+
+    def _refresh_permissions_panel(self) -> None:
+        from ev import permissions_mac
+
+        if self._perm_content is None:
+            return
+        Cocoa = self._Cocoa
+        for sub in list(self._perm_content.subviews()):
+            sub.removeFromSuperview()
+
+        items = permissions_mac.all_status()
+        host = permissions_mac.host_app_name()
+        W, H = 480, 355
+
+        ice = Cocoa.NSColor.colorWithRed_green_blue_alpha_(230 / 255, 242 / 255, 1.0, 1.0)
+        accent = Cocoa.NSColor.colorWithRed_green_blue_alpha_(90 / 255, 200 / 255, 250 / 255, 1.0)
+        muted = Cocoa.NSColor.colorWithRed_green_blue_alpha_(143 / 255, 179 / 255, 217 / 255, 1.0)
+        green = Cocoa.NSColor.colorWithRed_green_blue_alpha_(48 / 255, 209 / 255, 88 / 255, 1.0)
+        panel_bg = Cocoa.NSColor.colorWithRed_green_blue_alpha_(11 / 255, 30 / 255, 63 / 255, 1.0)
+
+        def _label(text: str, x: float, y: float, w: float, h: float, size: float, color, bold: bool = False):
+            tf = Cocoa.NSTextField.alloc().initWithFrame_(Cocoa.NSMakeRect(x, y, w, h))
+            tf.setStringValue_(text)
+            tf.setBezeled_(False)
+            tf.setDrawsBackground_(False)
+            tf.setEditable_(False)
+            tf.setSelectable_(False)
+            tf.setTextColor_(color)
+            tf.setFont_(Cocoa.NSFont.boldSystemFontOfSize_(size) if bold else Cocoa.NSFont.systemFontOfSize_(size))
+            self._perm_content.addSubview_(tf)
+
+        _label("EV macOS Permissions", 20, H - 40, W - 40, 24, 16, ice, bold=True)
+        _label(f"Host app detected: {host}  ·  Re-checks every 2 s", 20, H - 62, W - 40, 18, 11.5, accent)
+
+        y = H - 122
+        for item in items:
+            card = Cocoa.NSView.alloc().initWithFrame_(Cocoa.NSMakeRect(18, y, W - 36, 52))
+            card.setWantsLayer_(True)
+            card.layer().setBackgroundColor_(panel_bg.CGColor())
+            card.layer().setCornerRadius_(8.0)
+            self._perm_content.addSubview_(card)
+
+            _label(item["label"], 32, y + 27, 260, 18, 13, ice, bold=True)
+            _label(f"{item['reason']} ({item['hint']})", 32, y + 8, 330, 18, 10.5, muted)
+
+            if item["ok"]:
+                _label("✓ Granted", W - 110, y + 17, 84, 20, 12.5, green, bold=True)
+            else:
+                btn = Cocoa.NSButton.alloc().initWithFrame_(Cocoa.NSMakeRect(W - 104, y + 12, 74, 28))
+                btn.setTitle_("Grant")
+                btn.setBezelStyle_(Cocoa.NSBezelStyleRounded)
+                btn.setTarget_(self._handler)
+                btn.setAction_("grantPermission:")
+                btn.setRepresentedObject_(item["key"])
+                self._perm_content.addSubview_(btn)
+            y -= 60
+
+        footer = (
+            "All permissions granted — EV is ready!"
+            if all(item["ok"] for item in items)
+            else "Note: Screen Recording requires restarting EV after granting."
+        )
+        _label(footer, 20, 20, W - 110, 20, 11, green if all(item["ok"] for item in items) else muted)
+
+        done_btn = Cocoa.NSButton.alloc().initWithFrame_(Cocoa.NSMakeRect(W - 96, 14, 76, 28))
+        done_btn.setTitle_("Close")
+        done_btn.setBezelStyle_(Cocoa.NSBezelStyleRounded)
+        done_btn.setTarget_(self._handler)
+        done_btn.setAction_("closePermissions:")
+        self._perm_content.addSubview_(done_btn)
+
     def _set_orb_frames(self, loaded: dict[str, list]) -> None:
         self.orb_frames_ns = loaded
 
@@ -1735,6 +1886,7 @@ class _MacEvDesktop:
         menu.addItem_(mic_item)
 
         add("Voice ID", "openVoiceId:")
+        add("Check permissions", "checkPermissions:")
         add("Pilot mode", "togglePilot:", bool(self.app.pilot))
         add("Start at login", "toggleAutostart:", autostart_on())
         menu.addItem_(Cocoa.NSMenuItem.separatorItem())

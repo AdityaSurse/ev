@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-0A84FF)](LICENSE)
 [![Platform](https://img.shields.io/badge/macOS-13%2B-0B1E3F)](#requirements)
 [![Local-only](https://img.shields.io/badge/servers-127.0.0.1%20only-5AC8FA)](#privacy)
-[![Port Status](https://img.shields.io/badge/port-Phase%206%20of%207-0A84FF)](#port-status)
+[![Port Status](https://img.shields.io/badge/port-Phase%207%20of%207%20%E2%9C%93-0A84FF)](#port-status)
 
 [What EV is](#what-ev-is) · [Requirements](#requirements) · [Install](#install) · [Permissions](#macos-permissions) · [What you can say](#what-you-can-say) · [Architecture](#a-architecture) · [Privacy](#privacy) · [Port status](#port-status)
 
@@ -30,7 +30,7 @@ EV is a macOS port and fork of **[OpenUltron](https://github.com/codeWithNitish0
 - **Voice ID** uses the local [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34 speaker model (CC BY 4.0) via `onnxruntime`.
 - **Pilot's** one-command-per-line design was inspired by [Freefall](https://github.com/walidboulanouar/freefall) (MIT).
 
-> **Note:** EV is in **Phase 6 of 7** (see [Port status](#port-status)). README, rename (`ev`, `"Hey EV"`, `EV_HOME`), the blue theme, macOS desktop control, Cocoa orb/menu bar/Pilot overlays, and macOS system controls/voice/LaunchAgent/launcher are in place; first-run permissions flow and test suite arrive in Phase 7.
+> **Note:** All **7 of 7** macOS port phases are complete (see [Port status](#port-status)). See [docs/mac-testing.md](docs/mac-testing.md) for the end-to-end manual test checklist.
 
 ---
 
@@ -434,7 +434,7 @@ flowchart TD
 - [x] **Phase 4:** macOS screen reading and clicks (`AXUIElement` via `pyobjc`, `Quartz CGEvent`, `NSWorkspace`)
 - [x] **Phase 5:** Pilot overlay + orb (borderless `NSWindow` / `NSPanel`, `NSStatusItem` menu bar)
 - [x] **Phase 6:** System controls + voice (`say`) + autostart (`LaunchAgent` plist) + `Start EV.command`
-- [ ] **Phase 7:** Permissions flow + tests
+- [x] **Phase 7:** Permissions flow (`permissions_mac.py` + blue panel) + `ev doctor` + `tests/mac/` + [manual checklist](docs/mac-testing.md)
 
 ---
 
