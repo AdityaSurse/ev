@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-0A84FF)](LICENSE)
 [![Platform](https://img.shields.io/badge/macOS-13%2B-0B1E3F)](#requirements)
 [![Local-only](https://img.shields.io/badge/servers-127.0.0.1%20only-5AC8FA)](#privacy)
-[![Port Status](https://img.shields.io/badge/port-Phase%203%20of%207-0A84FF)](#port-status)
+[![Port Status](https://img.shields.io/badge/port-Phase%204%20of%207-0A84FF)](#port-status)
 
 [What EV is](#what-ev-is) · [Requirements](#requirements) · [Install](#install) · [Permissions](#macos-permissions) · [What you can say](#what-you-can-say) · [Architecture](#a-architecture) · [Privacy](#privacy) · [Port status](#port-status)
 
@@ -30,7 +30,7 @@ EV is a macOS port and fork of **[OpenUltron](https://github.com/codeWithNitish0
 - **Voice ID** uses the local [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34 speaker model (CC BY 4.0) via `onnxruntime`.
 - **Pilot's** one-command-per-line design was inspired by [Freefall](https://github.com/walidboulanouar/freefall) (MIT).
 
-> **Note:** EV is in **Phase 3 of 7** (see [Port status](#port-status)). README, rename (`ev`, `"Hey EV"`, `EV_HOME`), and the full blue theme (CSS variables, orb WebPs, icons, Pilot cursor, Sentinel bust) are complete; macOS native ports arrive in Phases 4–7.
+> **Note:** EV is in **Phase 4 of 7** (see [Port status](#port-status)). README, rename (`ev`, `"Hey EV"`, `EV_HOME`), the blue theme, and macOS desktop control (`AXUIElement` / `Quartz CGEvent` / `NSWorkspace`) are in place; Pilot overlay, system controls/voice/autostart, and permissions flow/tests arrive in Phases 5–7.
 
 ---
 
@@ -431,7 +431,7 @@ flowchart TD
 - [x] **Phase 1:** README rewrite (EV branding, macOS setup, external disk caches, 5 Mermaid diagrams)
 - [x] **Phase 2:** Rename (`ev`, wake phrase `"Hey EV"`, `EV_HOME`, `EV_*` env vars with `ULTRON_*` fallback)
 - [x] **Phase 3:** Blue theme (`#0A84FF` / `#0060DF` / `#5AC8FA` / `#E6F2FF` / `#050B18` / `#0B1E3F`, amber `#FF9F0A` errors)
-- [ ] **Phase 4:** macOS screen reading and clicks (`AXUIElement` via `pyobjc`, `Quartz CGEvent`, `NSWorkspace`)
+- [x] **Phase 4:** macOS screen reading and clicks (`AXUIElement` via `pyobjc`, `Quartz CGEvent`, `NSWorkspace`)
 - [ ] **Phase 5:** Pilot overlay + orb (borderless `NSWindow` + HUD)
 - [ ] **Phase 6:** System controls + voice (`say`) + autostart (`LaunchAgent` plist)
 - [ ] **Phase 7:** Permissions flow + tests

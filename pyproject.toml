@@ -173,6 +173,11 @@ browser = [
     # Windows UI Automation: lets EV find and really click buttons in any
     # desktop app (and the browser's own prompts), not just inside web pages.
     "uiautomation>=2.0.20; sys_platform == 'win32'",
+    # macOS Accessibility + Quartz input + Cocoa workspace: pure Python + pyobjc.
+    "pyobjc-core>=10.0; sys_platform == 'darwin'",
+    "pyobjc-framework-ApplicationServices>=10.0; sys_platform == 'darwin'",
+    "pyobjc-framework-Quartz>=10.0; sys_platform == 'darwin'",
+    "pyobjc-framework-Cocoa>=10.0; sys_platform == 'darwin'",
 ]
 # Background EV desktop app: tray icon, offline "hey EV" wake word,
 # screenshots for local screen reading, calendar feed, natural voice.
